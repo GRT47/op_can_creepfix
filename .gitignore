@@ -1,0 +1,61 @@
+# Build / Python caches
+__pycache__/
+*.py[cod]
+build/
+out/
+dist/
+*.egg-info/
+.sconsign.dblite
+
+# Local / IDE / OS
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+local.properties
+venv/
+.venv/
+node_modules/
+
+# Secrets
+.env
+.env.*
+*.jks
+*.keystore
+*.pem
+*.key
+*.p12
+
+# Driving logs / dumps / local analysis artifacts
+log/
+routes/
+realdata/
+*.log
+rlog*
+qlog*
+*.bz2
+*.zst
+manifest_*.json
+analyze_*.py
+deep_*.py
+inspect_*.py
+print_transitions.py
+scan_all_*.py
+stats_esc.py
+summarize_*.py
+*_report.txt
+*_out.txt
+*_summary.txt
+detail_*.txt
+stop_*.txt
+after_*.txt
+
+# Temp / Backup
+*.bak
+*.orig
+*.rej
+*.tmp
+*.swp
+*~
+*.patch
