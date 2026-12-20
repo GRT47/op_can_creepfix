@@ -13,15 +13,18 @@ import time
 
 sys.dont_write_bytecode = True
 
-VALID_VERSIONS = ("v12", "v11")
+VALID_VERSIONS = ("v12a", "v12b", "v11")
+VERSION_ALIASES = {"v12": "v12a", "12": "v12a", "12a": "v12a", "12b": "v12b"}
 
 VERSION_LABELS = {
-  "v12": "v12 v11 실차 19건 개선 완성본 (재출발 오점등·a_boost 동결·전환 출렁임 개선)",
+  "v12a": "v12a 홀드 분리 (디바운스 12f + StopReq 후 0.28s 평탄 + -0.0018/f)",
+  "v12b": "v12b 홀드 분리+늦은SR (디바운스 16f + StopReq 후 0.28s 평탄 + -0.0018/f)",
   "v11": "v11 정지충격 100% 소멸 (기존 보존)",
 }
 
 SHORT_LABELS = {
-  "v12": "방법 B v12 v11 실차개선 완성본",
+  "v12a": "방법 B v12a 홀드분리(12f)",
+  "v12b": "방법 B v12b 홀드분리(16f)",
   "v11": "방법 B v11 정지충격소멸",
 }
 
@@ -40,10 +43,11 @@ def _is_git_worktree(target_dir: pathlib.Path) -> bool:
 
 def _normalize_version(raw: str) -> str:
   ver = raw.strip().lower()
+  ver = VERSION_ALIASES.get(ver, ver)
   if ver.isdigit():
     ver = f"v{ver}"
   if ver not in VALID_VERSIONS:
-    raise SystemExit(f"❌ 지원하지 않는 버전입니다: {raw!r} (지원 목록: {', '.join(VALID_VERSIONS)})")
+    raise SystemExit(f"❌ 지원하지 않는 버전입니다: {raw!r} (지원 목록: {', '.join(VALID_VERSIONS)}, 별칭: v12→v12a)")
   return ver
 
 
@@ -177,7 +181,7 @@ def cmd_verify(target_dir: pathlib.Path, uptime_file: str) -> None:
 
   if has_b:
     cs = cp.read_text(encoding="utf-8").replace("\r\n", "\n")
-    m = re.search(r'ACTIVE_VERSION\s*=\s*"(v\d+)"', cs)
+    m = re.search(r'ACTIVE_VERSION\s*=\s*"(v\d+[a-z]?)"', cs)
     ver = m.group(1) if m else "unknown"
     desc = SHORT_LABELS.get(ver, f"방법 B {ver}")
     print(f"✅ [1/3] 통합 패치({desc}): 적용됨 -> ACTIVE_VERSION = {ver}")
@@ -229,7 +233,7 @@ def cmd_rollback(target_dir: pathlib.Path) -> None:
 
 def main() -> None:
   parser = argparse.ArgumentParser(description="CarrotPilot Hyundai creep_fix (Method B) installer")
-  parser.add_argument("version", nargs="?", default="v12", help="Patch version to activate (v12, v11)")
+  parser.add_argument("version", nargs="?", default="v12a", help="Patch version to activate (v12a, v12b, v11; alias v12->v12a)")
   parser.add_argument("--verify", action="store_true", help="Verify installed creep_fix / carcontroller status")
   parser.add_argument("--rollback", action="store_true", help="Restore carcontroller.py and remove creep_fix.py")
   parser.add_argument("--no-reset", action="store_true", help="Skip git checkout reset, .bak backup, and git diff output")

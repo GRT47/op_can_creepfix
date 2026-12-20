@@ -6,29 +6,35 @@ from opendbc.car.hyundai.values import CarControllerParams
 
 LongCtrlState = structs.CarControl.Actuators.LongControlState
 
-ACTIVE_VERSION = "v12"
+ACTIVE_VERSION = "v12a"
 
 VERSION_LABELS = {
-  "v12": "v12 v11 실차 19건 개선 완성본 (재출발 오점등·a_boost 동결·전환 출렁임 개선)",
+  "v12a": "v12a 홀드 분리 (디바운스 12f + StopReq 후 0.28s 평탄 + -0.0018/f)",
+  "v12b": "v12b 홀드 분리+늦은SR (디바운스 16f + StopReq 후 0.28s 평탄 + -0.0018/f)",
   "v11": "v11 정지충격 100% 소멸 (기존 보존)",
 }
 
+_V12_BASE = {
+  "eff_off": 0.03,
+  "sf": ([0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]),
+  "md": ([0.06, 0.12, 0.25, 0.40], [-0.04, -0.09, -0.20, -0.30]),
+  "ab": ([0.0, 0.15], [0.0, -0.18]),
+  "us": ([-0.08, 0.02], [0.0032, 0.0]),
+  "us_v": 0.12,
+  "us_def": 0.0030,
+  "cr": ([0.22, 0.45, 0.90, 1.45], [-0.22, -0.20, -0.15, 0.0]),
+  "ft": ([-0.30, -0.05], [1.0, 0.0]),
+  "fa": ([-0.75, -0.28], [0.25, 1.0]),
+  "jv": 1.15,
+  "ju": ([0.05, 0.08, 0.14, 0.38, 0.65, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.1, 0.8]),
+  "jl": ([0.55, 0.72, 0.95, 1.15], [1.0, 1.25, 1.25, 1.0]),
+  "hold_wait": 28,
+  "hold_step": 0.0018,
+}
+
 _CFGS = {
-  "v12": {
-    "eff_off": 0.03,
-    "sf": ([0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]),
-    "md": ([0.06, 0.12, 0.25, 0.40], [-0.04, -0.09, -0.20, -0.30]),
-    "ab": ([0.0, 0.15], [0.0, -0.18]),
-    "us": ([-0.08, 0.02], [0.0032, 0.0]),
-    "us_v": 0.12,
-    "us_def": 0.0030,
-    "cr": ([0.22, 0.45, 0.90, 1.45], [-0.22, -0.20, -0.15, 0.0]),
-    "ft": ([-0.30, -0.05], [1.0, 0.0]),
-    "fa": ([-0.75, -0.28], [0.25, 1.0]),
-    "jv": 1.15,
-    "ju": ([0.05, 0.08, 0.14, 0.38, 0.65, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.1, 0.8]),
-    "jl": ([0.55, 0.72, 0.95, 1.15], [1.0, 1.25, 1.25, 1.0]),
-  },
+  "v12a": {**_V12_BASE, "ss_frames": 12},
+  "v12b": {**_V12_BASE, "ss_frames": 16},
   "v11": {
     "eff_off": 0.10,
     "sf": ([0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]),
@@ -43,14 +49,20 @@ _CFGS = {
     "jv": 0.65,
     "ju": ([0.05, 0.08, 0.14, 0.45, 0.65], [0.7, 0.9, 1.8, 1.8, 0.8]),
     "jl": None,
+    "ss_frames": 12,
+    "hold_wait": 0,
+    "hold_step": 0.0025,
   },
 }
 
+_ALIASES = {"v12": "v12a"}
+
 
 def _cfg(version=None):
-  ver = version or ACTIVE_VERSION
+  raw = version or ACTIVE_VERSION
+  ver = _ALIASES.get(raw, raw)
   if ver not in _CFGS:
-    raise ValueError(f"Unsupported creep_fix version: {ver}")
+    raise ValueError(f"Unsupported creep_fix version: {raw}")
   return ver, _CFGS[ver]
 
 
@@ -67,11 +79,12 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
   eff_ac = float(min(lon_ac, CS.out.aEgo + c["eff_off"]))
   esp_ss = bool(tcs13 is not None and "StandStill" in tcs13 and tcs13["StandStill"] == 1)
 
-  if ver == "v12":
+  if ver.startswith("v12"):
     if actuators.longControlState == LongCtrlState.off:
       cc.stop_req_latched = False
       cc.standstill_count = 0
       cc.accel_latch_count = 0
+      cc.stop_latch_frames = 0
       cc.accel_feather_last = float(accel)
       return accel, False
 
@@ -80,7 +93,7 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
     if stopping:
       raw_ss = bool(esp_ss or CS.out.vEgoRaw < 0.05 or CS.out.vEgo < 0.05)
       cc.standstill_count = getattr(cc, "standstill_count", 0) + 1 if raw_ss else 0
-      real_ss = bool(cc.standstill_count >= 12)
+      real_ss = bool(cc.standstill_count >= c["ss_frames"])
       accel_cond = (not is_launching) and (0.06 < CS.out.aEgo <= 0.20 or (CS.out.vEgo > 0.14 and 0.04 < eff_ac <= 0.20))
       cc.accel_latch_count = getattr(cc, "accel_latch_count", 0) + 1 if accel_cond else 0
       if actuators.aTarget <= -1.0 or ((not is_launching) and (real_ss or cc.accel_latch_count >= 12)):
@@ -89,6 +102,7 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
       prev_accel = float(getattr(cc, "accel_feather_last", accel))
       if not getattr(cc, "stop_req_latched", False):
         stopping = False
+        cc.stop_latch_frames = 0
         if is_launching:
           accel = float(np.clip(accel, prev_accel - 0.025, prev_accel + 0.04))
         else:
@@ -101,7 +115,9 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
           up_step = float(np.interp(eff_ac - min_decel, *c["us"])) if CS.out.vEgo > c["us_v"] else c["us_def"]
           accel = float(np.clip(target_accel, prev_accel - down_step, prev_accel + up_step))
       else:
-        accel = float(max(min(accel, -0.50), prev_accel - 0.0025)) if actuators.aTarget > -1.0 else float(min(accel, -0.50))
+        cc.stop_latch_frames = getattr(cc, "stop_latch_frames", 0) + 1
+        hold_step = 0.0 if cc.stop_latch_frames <= c["hold_wait"] else c["hold_step"]
+        accel = float(max(min(accel, -0.50), prev_accel - hold_step)) if actuators.aTarget > -1.0 else float(min(accel, -0.50))
       cc.accel_feather_last = float(accel)
       return accel, stopping
 
@@ -109,6 +125,7 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
     cc.stop_req_latched = False
     cc.standstill_count = 0
     cc.accel_latch_count = 0
+    cc.stop_latch_frames = 0
     prev_accel = float(getattr(cc, "accel_feather_last", accel))
 
     if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo < 1.5 and actuators.aTarget < -0.05:
@@ -139,7 +156,7 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
   if stopping:
     raw_ss = bool(esp_ss or CS.out.vEgoRaw < 0.05 or CS.out.vEgo < 0.05)
     cc.standstill_count = getattr(cc, "standstill_count", 0) + 1 if raw_ss else 0
-    real_ss = bool(cc.standstill_count >= 12)
+    real_ss = bool(cc.standstill_count >= c["ss_frames"])
     if real_ss or actuators.aTarget <= -1.0 or (CS.out.vEgo > 0.14 and eff_ac > 0.04) or CS.out.aEgo > 0.06:
       cc.stop_req_latched = True
 
@@ -156,7 +173,7 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
       accel = float(np.clip(target_accel, prev_accel - down_step, prev_accel + up_step))
     else:
       prev_accel = float(getattr(cc, "accel_feather_last", accel))
-      accel = float(max(min(accel, -0.50), prev_accel - 0.0025)) if actuators.aTarget > -1.0 else float(min(accel, -0.50))
+      accel = float(max(min(accel, -0.50), prev_accel - c["hold_step"])) if actuators.aTarget > -1.0 else float(min(accel, -0.50))
     cc.accel_feather_last = float(accel)
     return accel, stopping
 

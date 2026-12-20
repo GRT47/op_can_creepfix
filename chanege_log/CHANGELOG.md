@@ -3,7 +3,7 @@
 > **차량 및 설정**
 > - **차량**: 기아 니로 EV 2022 (구형 CAN, Camera SCC 배선 개조, openpilot 롱컨)
 > - **권장 설정**: `VEgoStopping = 15` (기존 기기 `10`에서도 `a_boost` 동결/과보정 완화 동작), `StoppingAccel = -50` (`-0.50 m/s²`)
-> - **수정 파일 (방법 B)**: `/data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py` (`v11~v12` 통합 모듈) + `carcontroller.py` (불변 3줄 최소 훅)
+> - **수정 파일 (방법 B)**: `/data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py` (`v12a / v12b / v11` 통합 모듈) + `carcontroller.py` (불변 3줄 최소 훅)
 
 ---
 
@@ -662,9 +662,17 @@ self.cb_lower = 0.0
 - `a_boost` 동결: `v=0.11, aEgo=+0.05`: `-0.2900 → -0.4480` / `v=0.40, eff_ac=-0.15`: `-0.5200 → -0.6700`
 - `creep_comp` 과보정: `1,076 → 634 프레임` (`-41%`) / `aTarget=-0.20`: `-0.4600 → -0.2120`
 
-### ⚡ 원라인(One-Line) SSH 즉시 패치 명령어 (`v12` 방법 B)
+5. **최종 정차 3중 충격 분리 2가지 옵션 (`v12a` / `v12b`, 별칭 `v12 → v12a`)**:
+   - 19건 `StopReq=1` 전후 분석(`post-SR` 반동 `16/19건`, `tqi` 즉시 컷 그룹 1 `maxJk 4.2 m/s³` vs 그룹 2 `2.85 m/s³`, `corr(aEgo@SR, ΔdevAx)=-0.53`) 근거 반영.
+   - **`v12a` (기본)**: `StandStill` `12프레임(0.12s)` + `StopReq=1` 후 `28프레임(0.28s)` 평탄 대기 + `-0.0018/frame`
+   - **`v12b`**: `StandStill` `16프레임(0.16s)` + `StopReq=1` 후 `28프레임(0.28s)` 평탄 대기 + `-0.0018/frame`
+
+### ⚡ 원라인(One-Line) SSH 즉시 패치 명령어 (`v12a` / `v12b` 방법 B)
 ```bash
-if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi && python3 /data/op_can_creepfix/install.py v12
+if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi && python3 /data/op_can_creepfix/install.py v12a
+```
+```bash
+if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi && python3 /data/op_can_creepfix/install.py v12b
 ```
 
 ### 🔍 패치 적용 확인 (Verification) 원라인 명령어

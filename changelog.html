@@ -425,7 +425,7 @@
     </nav>
 
     <header>
-      <div class="badge">📜 패치 진화 리포트 · 100Hz 주행 로그 실측 기반 · 방법 B 독립 모듈(v11~v12) 지원</div>
+      <div class="badge">📜 패치 진화 리포트 · 100Hz 주행 로그 실측 기반 · 방법 B 독립 모듈(v12a / v12b / v11) 지원</div>
       <h1>구형 CAN 감속 지연 &amp; 크립 패치 버전별 정리 (순정 → v1 → v2 → v3 → v4 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12)</h1>
       <p class="subtitle">각 버전에서 <strong>무엇을 바꿨는지</strong>, <strong>실제 주행 로그에서 어떤 결과가 나왔는지</strong>, <strong>왜 다음 버전이 필요했는지</strong> 한눈에 확인하실 수 있습니다. (최신 <code class="inline">carrot-wip</code> 기준 <code class="inline">creep_fix.py</code> 독립 모듈 + <code class="inline">carcontroller.py</code> 3줄 최소 훅 <strong>방법 B</strong>로 <code class="inline">v11~v12</code> 전 버전이 통합 제공됩니다.)</p>
     </header>
@@ -1292,6 +1292,13 @@
             <li><strong>경계 점프 해소:</strong> <code class="inline">aTarget -0.75→-0.81</code> (<code class="inline">-0.8695 → -0.0467</code>), <code class="inline">vEgo 0.96→0.94</code> (<code class="inline">+0.3879 → +0.0165</code>)</li>
             <li><strong><code class="inline">a_boost</code> 동결 해소:</strong> <code class="inline">v=0.11</code> 내리막 (<code class="inline">-0.2900 → -0.4480</code>), <code class="inline">v=0.40</code> (<code class="inline">-0.5200 → -0.6700</code>)</li>
             <li><strong><code class="inline">creep_comp</code> 과보정 완화:</strong> 19건 리플레이 <code class="inline">1,076 → 634</code> 프레임 (<strong>-41%</strong>)</li>
+          </ul>
+        </div>
+        <div class="res-box bad">
+          <h4>🎛️ 선택 옵션 (v12a / v12b)</h4>
+          <ul>
+            <li><strong>v12a (기본·12f):</strong> <code class="inline">StandStill 0.12s</code> + <code class="inline">StopReq</code> 후 <code class="inline">0.28s</code> 평탄 대기 + <code class="inline">-0.0018/frame</code></li>
+            <li><strong>v12b (16f):</strong> <code class="inline">StandStill 0.16s</code> + <code class="inline">StopReq</code> 후 <code class="inline">0.28s</code> 평탄 대기 + <code class="inline">-0.0018/frame</code></li>
           </ul>
         </div>
         <div class="res-box bad">

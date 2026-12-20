@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarrotPilot 구형 CAN 감속 지연 · 무진동 크립 · 100Hz 무충격 정차 패치 가이드 (방법 B · v12 / v11)</title>
+  <title>CarrotPilot 구형 CAN 감속 지연 · 무진동 크립 · 100Hz 무충격 정차 패치 가이드 (방법 B · v12a / v12b / v11)</title>
   <style>
     :root {
       color-scheme: dark;
@@ -642,7 +642,7 @@
     <nav class="top-nav">
       <div class="nav-links">
         <button type="button" class="nav-link active" id="tab-guide" onclick="switchPage('guide')">
-          ⚡ 패치 적용 명령어 가이드 (방법 B · v12 / v11)
+          ⚡ 패치 적용 명령어 가이드 (방법 B · v12a / v12b / v11)
         </button>
         <button type="button" class="nav-link" id="tab-history" onclick="switchPage('history')">
           📜 버전별 변경 이력 (순정 → v12)
@@ -654,12 +654,12 @@
     </nav>
 
     <!-- ==========================================
-         PAGE 1: 패치 적용 명령어 가이드 (방법 B · v12 / v11)
+         PAGE 1: 패치 적용 명령어 가이드 (방법 B · v12a / v12b / v11)
          ========================================== -->
     <div id="page-guide">
       <header>
         <div class="badge">🥕 ajouatom/openpilot (carrot-wip 최신 호환) · 방법 B 독립 모듈형 통합 패치 (v12 / v11)</div>
-        <h1>구형 CAN 감속 지연 제거 · 크립 상쇄 · 무충격 정차 패치 (v12 개선 완성본 / v11 보존)</h1>
+        <h1>구형 CAN 감속 지연 제거 · 크립 상쇄 · 무충격 정차 패치 (v12a / v12b 홀드 분리 / v11 보존)</h1>
         <p class="subtitle">
           대상: 현대/기아 구형 CAN 전기차 (니로 EV 2022 등) · <code class="inline">VEgoStopping = 10~15</code> 호환 ·
           구조: <strong><code class="inline">creep_fix.py</code>(신규 독립 모듈) + <code class="inline">carcontroller.py</code>(불변 3줄 최소 훅)</strong>
@@ -672,7 +672,7 @@
           <ul>
             <li><strong><code class="inline">carrot-wip</code> 업스트림 업데이트 충돌(<code class="inline">pos1 not found</code>) 방지:</strong> 기존 방법 A처럼 <code class="inline">carcontroller.py</code> 내부 블록 전체를 정규식으로 치환하면 <code class="inline">self.pedal_interceptor is None</code> 등 주변 코드 변경 시 즉시 실패했습니다. 방법 B는 거의 변하지 않는 단 3곳에만 1줄 훅을 삽입하고, 전체 버전 로직(v11~v12)을 <code class="inline">creep_fix.py</code>로 분리합니다.</li>
             <li><strong>100Hz 실시간 루프 100% 보존 (<code class="inline">abs(diff) == 0.0</code>):</strong> <code class="inline">apply_accel</code> 훅을 <code class="inline">self.frame % 2 == 0</code> 바깥(100Hz)에 배치하여 프레임 카운터·미분 저크(<code class="inline">* 100.0</code>)·변화율 제한을 기존 v11 및 신규 v12에서 정확하게 유지합니다.</li>
-            <li><strong>Git 저장소 기반 초단축 1줄 SSH 설치 (~228자):</strong> <a href="https://github.com/GRT47/op_can_creepfix.git" target="_blank" style="color:var(--blue);"><code class="inline">GRT47/op_can_creepfix</code></a>에서 소스를 <code class="inline">/data/op_can_creepfix</code>로 동기화해 적용하므로 터미널 복붙 잘림이 없으며, 최초 설치 후 오프라인에서도 <code class="inline">install.py v11 --no-reset</code> 1줄로 즉시 버전을 바꿀 수 있습니다.</li>
+            <li><strong>Git 저장소 기반 초단축 1줄 SSH 설치 (~228자):</strong> <a href="https://github.com/GRT47/op_can_creepfix.git" target="_blank" style="color:var(--blue);"><code class="inline">GRT47/op_can_creepfix</code></a>에서 소스를 <code class="inline">/data/op_can_creepfix</code>로 동기화해 적용하므로 터미널 복붙 잘림이 없으며, 최초 설치 후 오프라인에서도 <code class="inline">install.py v12b --no-reset</code> 1줄로 즉시 버전을 바꿀 수 있습니다.</li>
           </ul>
         </div>
         <div class="info-card">
@@ -680,7 +680,7 @@
           <ul>
             <li><strong>① 원래 목표 100% 보존:</strong> 전 속도 <code class="inline">cb_upper = cb_lower = 0.0</code>(초반 감속 지연 0), 저속 크립 상쇄, <code class="inline">v11</code>의 <code class="inline">0 km/h</code> 무충격 정차(<code class="inline">StandStill 12프레임</code> 디바운스)를 그대로 유지합니다.</li>
             <li><strong>② 재출발 오점등 &amp; <code class="inline">a_boost</code> 동결 해결:</strong> 가속 중 <code class="inline">StopReq=1</code> 오점등(<code class="inline">3ec--8/9/11</code>, 3건) 및 <code class="inline">-0.30~-0.35</code> 10ms 절벽, <code class="inline">stopping</code> 내 <code class="inline">a_boost</code> 동결(8/19건)과 <code class="inline">creep_comp</code> 과보정(18/19건)을 수정합니다.</li>
-            <li><strong>③ <code class="inline">3.3→2.2 km/h</code> 전환 연속화:</strong> 선제 블렌드, <code class="inline">-0.15</code> 안착, 연속 양방향 레이트 리미터, <code class="inline">1.15 m/s</code> 7점 <code class="inline">jerk_u</code> + <code class="inline">jerk_l</code> 보조로 출렁임과 경계 점프를 제거합니다.</li>
+            <li><strong>③ <code class="inline">3.3→2.2 km/h</code> 전환 연속화 + 정차 홀드 분리 옵션:</strong> 전환 연속화에 더해 <code class="inline">StopReq=1</code> 후 <code class="inline">0.28초</code> 평탄 대기(<code class="inline">-0.0018/f</code>)를 적용하고 디바운스 <code class="inline">12f(v12a)</code> vs <code class="inline">16f(v12b)</code> 중 선택할 수 있습니다.</li>
           </ul>
         </div>
       </div>
@@ -690,11 +690,15 @@
         <div class="mode-selector-title">⚙️ 정차 질감 모드 선택 (클릭 시 아래 방법 B 명령어와 Diff 미리보기가 자동 전환됩니다)</div>
         <div class="mode-buttons">
           <button type="button" class="mode-btn active" id="btn-mode-1" onclick="selectMode(1)">
-            <strong>1) 🏆 v12 v11 실차 19건 개선 완성본 (최신 추천)</strong>
-            <span>3대 원래 목표 보존 + 재출발 StopReq 오점등 차단 + a_boost 동결 해제 + 3.3→2.2km/h 전환 연속화</span>
+            <strong>1) 🏆 v12a 홀드 분리 (디바운스 12f · 0.28s 평탄 대기 + -0.0018/f · 기본 추천)</strong>
+            <span>v11 정차 타이밍 유지 + StopReq 후 tqi/dc 컷 완료까지 aReq 평탄 대기 후 완만 증압</span>
           </button>
           <button type="button" class="mode-btn" id="btn-mode-2" onclick="selectMode(2)">
-            <strong>2) 🚀 v11 정지충격 100% 소멸 (기존 보존)</strong>
+            <strong>2) 🧪 v12b 홀드 분리 + 늦은 StopReq (디바운스 16f · 0.28s 평탄 대기 + -0.0018/f)</strong>
+            <span>StandStill 후 0.16s 대기해 잔여 감속(aEgo@SR)을 더 가라앉힌 뒤 StopReq 진입 비교용</span>
+          </button>
+          <button type="button" class="mode-btn" id="btn-mode-3" onclick="selectMode(3)">
+            <strong>3) 🚀 v11 정지충격 100% 소멸 (기존 보존)</strong>
             <span>0km/h 무충격 정차 검증된 기존 기준선 그대로 보존 (v11 코드 변경 없음)</span>
           </button>        </div>
       </div>
@@ -703,14 +707,14 @@
       <section class="step-card highlight">
         <div class="step-header">
           <div class="step-num" style="background: var(--green);">⚡</div>
-          <h2 class="step-title" id="oneclick-title">한 번에 끝내기 (이전 패치 초기화 + 백업 + v12 v11 실차 19건 개선 완성본 방법 B 패치 + 문법검사)</h2>
+          <h2 class="step-title" id="oneclick-title">한 번에 끝내기 (이전 패치 초기화 + 백업 + v12a 홀드 분리(12f + 0.28s 평탄 + -0.0018/f) 방법 B 패치 + 문법검사)</h2>
         </div>
         <p class="step-desc">
-          SSH 접속 후 아래 명령어를 <strong>복사해서 붙여넣고 Enter</strong>를 치면 <code class="inline">GRT47/op_can_creepfix</code> 저장소를 동기화(<code class="inline">clone/pull</code>)한 뒤, <code class="inline">install.py</code>가 기존 <code class="inline">carcontroller.py</code> 초기화(<code class="inline">git checkout</code>) + <code class="inline">creep_fix.py</code> 설치 + 3줄 최소 훅 적용 + <code class="inline">git diff</code> 확인 + 문법 검사까지 <strong>231 B 단 1줄</strong>로 완료합니다.
+          SSH 접속 후 아래 명령어를 <strong>복사해서 붙여넣고 Enter</strong>를 치면 <code class="inline">GRT47/op_can_creepfix</code> 저장소를 동기화(<code class="inline">clone/pull</code>)한 뒤, <code class="inline">install.py</code>가 기존 <code class="inline">carcontroller.py</code> 초기화(<code class="inline">git checkout</code>) + <code class="inline">creep_fix.py</code> 설치 + 3줄 최소 훅 적용 + <code class="inline">git diff</code> 확인 + 문법 검사까지 <strong>232 B 단 1줄</strong>로 완료합니다.
         </p>
         <div class="cmd-box">
           <button class="copy-btn" onclick="copyText('cmd-all', this)">명령어 복사</button>
-          <pre id="cmd-all">if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi &amp;&amp; python3 /data/op_can_creepfix/install.py v12</pre>
+          <pre id="cmd-all">if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi &amp;&amp; python3 /data/op_can_creepfix/install.py v12a</pre>
         </div>
       </section>
 
@@ -733,14 +737,14 @@
       <section class="step-card">
         <div class="step-header">
           <div class="step-num">2</div>
-          <h2 class="step-title" id="step2-title">[단계별 실행 시] 방법 B 통합 패치 (v12 v11 실차 19건 개선 완성본) 적용</h2>
+          <h2 class="step-title" id="step2-title">[단계별 실행 시] 방법 B 통합 패치 (v12a 홀드 분리 · 12f) 적용</h2>
         </div>
         <p class="step-desc">
-          이미 <code class="inline">/data/op_can_creepfix</code>가 받은 상태라면 인터넷이 없는 환경에서도 아래 <strong>55자 1줄 명령어</strong>만으로 <code class="inline">creep_fix.py</code>의 <code class="inline">ACTIVE_VERSION</code>을 다른 버전(<code class="inline">v11~v12</code>)으로 즉시 전환할 수 있습니다(중복 훅 방지).
+          이미 <code class="inline">/data/op_can_creepfix</code>가 받은 상태라면 인터넷이 없는 환경에서도 아래 <strong>55자 1줄 명령어</strong>만으로 <code class="inline">creep_fix.py</code>의 <code class="inline">ACTIVE_VERSION</code>을 다른 버전(<code class="inline">v12a / v12b / v11</code>)으로 즉시 전환할 수 있습니다(중복 훅 방지).
         </p>
         <div class="cmd-box">
           <button class="copy-btn" onclick="copyText('cmd-step2', this)">명령어 복사</button>
-          <pre id="cmd-step2">python3 /data/op_can_creepfix/install.py v12 --no-reset</pre>
+          <pre id="cmd-step2">python3 /data/op_can_creepfix/install.py v12a --no-reset</pre>
         </div>
         <div class="diff-box" id="diff-preview-box">
           <span class="diff-ctx"># [파일 1] /data/openpilot/opendbc_repo/opendbc/car/hyundai/carcontroller.py (불변 3줄 최소 훅)</span>
@@ -755,8 +759,8 @@
           <span class="diff-del">-       self.cb_upper = np.clip(0.9 + accel * 0.2, 0, 1.2)</span>
           <span class="diff-del">-       self.cb_lower = np.clip(0.8 + accel * 0.2, 0, 1.2)</span>
           <span class="diff-add">+       creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)</span>
-          <span class="diff-ctx" style="margin-top:10px;"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = "v12")</span>
-          <span class="diff-add">+ ACTIVE_VERSION = "v12"  # v11 기준선 + 실차 19건/재출발 3건 진단 개선 (전 속도 ComfortBand=0.0 유지)</span>
+          <span class="diff-ctx" style="margin-top:10px;"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = "v12a")</span>
+          <span class="diff-add">+ ACTIVE_VERSION = "v12a"  # StandStill 12f(0.12s) + StopReq 후 28f(0.28s) 평탄 대기 + -0.0018/frame</span>
           <span class="diff-add">+ - [재출발 가드] is_launching + accel_latch_count &gt;= 12 + pid 복귀 슬루(-0.025/frame)</span>
           <span class="diff-add">+ - [동결·과보정] eff_ac(+0.03) + down_cond 정합화 + fade_by_target([-0.30, -0.05])</span>
           <span class="diff-add">+ - [전환 연속화] blend([1.05,1.50]) + creep_comp([-0.22,-0.20,-0.15,0.0]) + 연속 레이트 리미터</span>
@@ -812,9 +816,9 @@
         </div>
         <div class="tip">
           💡 <strong>정상 출력 예시:</strong><br>
-          <code class="inline">✅ [1/3] 통합 패치(방법 B v12 v11 실차개선 완성본): 적용됨 -&gt; ACTIVE_VERSION = v12</code><br>
+          <code class="inline">✅ [1/3] 통합 패치(방법 B v12a 홀드분리(12f)): 적용됨 -&gt; ACTIVE_VERSION = v12a</code><br>
           <code class="inline">✅ [2/3] 문법 검사: carcontroller.py + creep_fix.py 정상 통과</code><br>
-          <code class="inline">✅ [3/3] 재부팅 반영: 완료 (현재 방법 B v12 v11 실차개선 완성본 모드로 실주행 프로세스 작동 중!)</code>
+          <code class="inline">✅ [3/3] 재부팅 반영: 완료 (현재 방법 B v12a 홀드분리(12f) 모드로 실주행 프로세스 작동 중!)</code>
         </div>
       </section>
 
@@ -844,7 +848,7 @@
       <header>
         <div class="badge" style="background: rgba(56, 189, 248, 0.15); color: var(--blue); border-color: rgba(56, 189, 248, 0.35);">📜 패치 진화 리포트 · 100Hz 주행 로그 실측 기반 · 방법 B 독립 모듈 지원</div>
         <h1>구형 CAN 감속 지연 &amp; 크립 패치 버전별 정리 (순정 → v12)</h1>
-        <p class="subtitle">각 버전에서 <strong>무엇을 바꿨는지</strong>, <strong>실제 주행 로그에서 어떤 결과가 나왔는지</strong>, <strong>왜 다음 버전이 필요했는지</strong> 한눈에 확인하실 수 있습니다. (<code class="inline">v11~v12</code> 전 버전이 방법 B <code class="inline">creep_fix.py</code>로 통합 제공됩니다.)</p>
+        <p class="subtitle">각 버전에서 <strong>무엇을 바꿨는지</strong>, <strong>실제 주행 로그에서 어떤 결과가 나왔는지</strong>, <strong>왜 다음 버전이 필요했는지</strong> 한눈에 확인하실 수 있습니다. (<code class="inline">v12a / v12b / v11</code> 전 옵션이 방법 B <code class="inline">creep_fix.py</code>로 통합 제공됩니다.)</p>
       </header>
 
     <!-- 1. 한눈에 보기 비교표 -->
@@ -1712,6 +1716,13 @@
           </ul>
         </div>
         <div class="res-box bad">
+          <h4>🎛️ 선택 옵션 (v12a / v12b)</h4>
+          <ul>
+            <li><strong>v12a (기본·12f):</strong> <code class="inline">StandStill 0.12s</code> + <code class="inline">StopReq</code> 후 <code class="inline">0.28s</code> 평탄 대기 + <code class="inline">-0.0018/frame</code></li>
+            <li><strong>v12b (16f):</strong> <code class="inline">StandStill 0.16s</code> + <code class="inline">StopReq</code> 후 <code class="inline">0.28s</code> 평탄 대기 + <code class="inline">-0.0018/frame</code></li>
+          </ul>
+        </div>
+        <div class="res-box bad">
           <h4>ℹ️ 참고 (기기 설정)</h4>
           <ul>
             <li>실차 기기(<code class="inline">192.168.1.124</code>)에서 확인된 <code class="inline">VEgoStopping = 10</code> 환경에서도 위 버그가 완화되도록 설계했습니다.</li>
@@ -1728,7 +1739,7 @@
     </div>
 
     <footer>
-      CarrotPilot Longitudinal ComfortBand · Method B (creep_fix.py + 3-line hook) · 100Hz True Limo Stop Patch Guide (v12 / v11)
+      CarrotPilot Longitudinal ComfortBand · Method B (creep_fix.py + 3-line hook) · 100Hz True Limo Stop Patch Guide (v12a / v12b / v11)
     </footer>
   </div>
 
@@ -1757,10 +1768,10 @@
     const CMD_ALL_TPL = "if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi && python3 /data/op_can_creepfix/install.py __VER__";
     const CMD_STEP2_TPL = "python3 /data/op_can_creepfix/install.py __VER__ --no-reset";
     const HOOK_DIFF_HTML = "          <span class=\"diff-ctx\"># [파일 1] /data/openpilot/opendbc_repo/opendbc/car/hyundai/carcontroller.py (불변 3줄 최소 훅)</span>\n          <span class=\"diff-ctx\">from opendbc.car.hyundai import hyundaicanfd, hyundaican</span>\n          <span class=\"diff-add\">+from opendbc.car.hyundai import creep_fix</span>\n          <span class=\"diff-ctx\" style=\"margin-top:8px;\">      casper_ev = self.CP.carFingerprint == CAR.HYUNDAI_CASPER_EV</span>\n          <span class=\"diff-add\">+      accel, stopping = creep_fix.apply_accel(self, CS, accel, stopping, actuators)  # 100Hz 루프 유지 필수</span>\n          <span class=\"diff-ctx\">      if self.frame % 2 == 0 and self.CP.openpilotLongitudinalControl and self.pedal_interceptor is None:</span>\n          <span class=\"diff-ctx\" style=\"margin-top:8px;\">      # HyundaiJerk.make_jerk() 구형 CAN else 분기 (50Hz)</span>\n          <span class=\"diff-ctx\">        self.jerk_u = min(max(self.jerk_u_min, self.jerk * 2.0), jerk_max_u)</span>\n          <span class=\"diff-ctx\">        self.jerk_l = min(max(1.0, -self.jerk * 4.0), jerk_max_l)</span>\n          <span class=\"diff-del\">-       self.cb_upper = np.clip(0.9 + accel * 0.2, 0, 1.2)</span>\n          <span class=\"diff-del\">-       self.cb_lower = np.clip(0.8 + accel * 0.2, 0, 1.2)</span>\n          <span class=\"diff-add\">+       creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)</span>";
-    const MODES = {"1": {"ver": "v12", "label": "v12 v11 실차 19건 개선 완성본", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12\"  # v11 기준선 + 실차 19건/재출발 3건 진단 개선 (전 속도 ComfortBand=0.0 유지)</span>\n          <span class=\"diff-add\">+ - [재출발 가드] is_launching + accel_latch_count &gt;= 12 + pid 복귀 슬루(-0.025/frame)</span>\n          <span class=\"diff-add\">+ - [동결·과보정] eff_ac(+0.03) + down_cond 정합화 + fade_by_target([-0.30, -0.05])</span>\n          <span class=\"diff-add\">+ - [전환 연속화] blend([1.05,1.50]) + creep_comp([-0.22,-0.20,-0.15,0.0]) + 연속 레이트 리미터</span>\n          <span class=\"diff-add\">+ - [7점 jerk] vEgo &lt; 1.15m/s jerk_u(0.7→1.6→0.8) + jerk_l(1.25) 보조 · cb_upper=cb_lower=0.0</span>"}, "2": {"ver": "v11", "label": "v11 정지충격 100% 소멸 (기존 보존)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v11\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v11\"  # 기존 정지충격 100% 소멸 기준선 보존 + 소프트 홀드(-0.0025/frame)</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 1.05 PID 블렌드(55%) + creep_comp([-0.26,-0.22,-0.08,0.0]) + 감속 래칫(max(accel,prev_accel))</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 0.65 5점 jerk_u 프로파일([0.05..0.65]→[0.7..1.8..0.8]) + cb_upper=cb_lower=0.0</span>"}};
+    const MODES = {"1": {"ver": "v12a", "label": "v12a 홀드 분리 (12f + 0.28s 평탄 + -0.0018/f)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12a\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12a\"  # StandStill 12f(0.12s) + StopReq 후 28f(0.28s) 평탄 대기 + -0.0018/frame</span>\n          <span class=\"diff-add\">+ - [재출발 가드] is_launching + accel_latch_count &gt;= 12 + pid 복귀 슬루(-0.025/frame)</span>\n          <span class=\"diff-add\">+ - [동결·과보정] eff_ac(+0.03) + down_cond 정합화 + fade_by_target([-0.30, -0.05])</span>\n          <span class=\"diff-add\">+ - [전환 연속화] blend([1.05,1.50]) + creep_comp([-0.22,-0.20,-0.15,0.0]) + 연속 레이트 리미터</span>\n          <span class=\"diff-add\">+ - [7점 jerk] vEgo &lt; 1.15m/s jerk_u(0.7→1.6→0.8) + jerk_l(1.25) 보조 · cb_upper=cb_lower=0.0</span>"}, "2": {"ver": "v12b", "label": "v12b 홀드 분리+늦은SR (16f + 0.28s 평탄 + -0.0018/f)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12b\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12b\"  # StandStill 16f(0.16s) + StopReq 후 28f(0.28s) 평탄 대기 + -0.0018/frame</span>\n          <span class=\"diff-add\">+ - [늦은 SR 옵션] ss_frames=16으로 aEgo@SR 잔여 감속 추가 감쇠 후 StopReq=1 진입 비교용</span>\n          <span class=\"diff-add\">+ - [공통 개선] 재출발 오점등 차단 + a_boost 동결 해제 + 3.3→2.2km/h 연속 전환 + cb_upper=cb_lower=0.0</span>"}, "3": {"ver": "v11", "label": "v11 정지충격 100% 소멸 (기존 보존)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v11\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v11\"  # 기존 정지충격 100% 소멸 기준선 보존 + 소프트 홀드(-0.0025/frame)</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 1.05 PID 블렌드(55%) + creep_comp([-0.26,-0.22,-0.08,0.0]) + 감속 래칫(max(accel,prev_accel))</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 0.65 5점 jerk_u 프로파일([0.05..0.65]→[0.7..1.8..0.8]) + cb_upper=cb_lower=0.0</span>"}};
 
     function selectMode(modeIdx) {
-      [1, 2].forEach(i => {
+      [1, 2, 3].forEach(i => {
         const el = document.getElementById(`btn-mode-${i}`);
         if (el) el.classList.toggle('active', i === modeIdx);
       });
