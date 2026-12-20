@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarrotPilot 구형 CAN 감속 지연 · 무진동 크립 · 100Hz 무충격 정차 패치 가이드 (방법 B · v15 / v14 / v13 / v12 / v11)</title>
+  <title>CarrotPilot 구형 CAN 감속 지연 · 무진동 크립 · 100Hz 무충격 정차 패치 가이드 (방법 B · v12 / v11)</title>
   <style>
     :root {
       color-scheme: dark;
@@ -642,10 +642,10 @@
     <nav class="top-nav">
       <div class="nav-links">
         <button type="button" class="nav-link active" id="tab-guide" onclick="switchPage('guide')">
-          ⚡ 패치 적용 명령어 가이드 (방법 B · v15 / v14 / v13 / v12 / v11)
+          ⚡ 패치 적용 명령어 가이드 (방법 B · v12 / v11)
         </button>
         <button type="button" class="nav-link" id="tab-history" onclick="switchPage('history')">
-          📜 버전별 변경 이력 (순정 → v15)
+          📜 버전별 변경 이력 (순정 → v12)
         </button>
       </div>
       <div class="nav-right">
@@ -654,12 +654,12 @@
     </nav>
 
     <!-- ==========================================
-         PAGE 1: 패치 적용 명령어 가이드 (방법 B · v15 / v14 / v13 / v12 / v11)
+         PAGE 1: 패치 적용 명령어 가이드 (방법 B · v12 / v11)
          ========================================== -->
     <div id="page-guide">
       <header>
-        <div class="badge">🥕 ajouatom/openpilot (carrot-wip 최신 호환) · 방법 B 독립 모듈형 통합 패치 (v15 / v14 / v13 / v12 / v11)</div>
-        <h1>가속→급감속 3단계 램프인 + 5.2→2.0km/h 선제 감압 &amp; 유압 재결합 억제 + 무충격 정차 패치</h1>
+        <div class="badge">🥕 ajouatom/openpilot (carrot-wip 최신 호환) · 방법 B 독립 모듈형 통합 패치 (v12 / v11)</div>
+        <h1>구형 CAN 감속 지연 제거 · 크립 상쇄 · 무충격 정차 패치 (v12 개선 완성본 / v11 보존)</h1>
         <p class="subtitle">
           대상: 현대/기아 구형 CAN 전기차 (니로 EV 2022 등) · <code class="inline">VEgoStopping = 10~15</code> 호환 ·
           구조: <strong><code class="inline">creep_fix.py</code>(신규 독립 모듈) + <code class="inline">carcontroller.py</code>(불변 3줄 최소 훅)</strong>
@@ -670,17 +670,17 @@
         <div class="info-card">
           <h3>🧩 왜 방법 B(독립 모듈 + 3줄 훅)로 전환했나요?</h3>
           <ul>
-            <li><strong><code class="inline">carrot-wip</code> 업스트림 업데이트 충돌(<code class="inline">pos1 not found</code>) 방지:</strong> 기존 방법 A처럼 <code class="inline">carcontroller.py</code> 내부 블록 전체를 정규식으로 치환하면 <code class="inline">self.pedal_interceptor is None</code> 등 주변 코드 변경 시 즉시 실패했습니다. 방법 B는 거의 변하지 않는 단 3곳에만 1줄 훅을 삽입하고, 전체 버전 로직(v11~v15)을 <code class="inline">creep_fix.py</code>로 분리합니다.</li>
-            <li><strong>100Hz 실시간 루프 100% 보존 (<code class="inline">abs(diff) == 0.0</code>):</strong> <code class="inline">apply_accel</code> 훅을 <code class="inline">self.frame % 2 == 0</code> 바깥(100Hz)에 배치하여 프레임 카운터·미분 저크(<code class="inline">* 100.0</code>)·변화율 제한을 기존 v11~v15와 비트 단위로 동일하게 유지합니다.</li>
-            <li><strong>Git 저장소 기반 초단축 1줄 SSH 설치 (~228자):</strong> <a href="https://github.com/GRT47/op_can_creepfix.git" target="_blank" style="color:var(--blue);"><code class="inline">GRT47/op_can_creepfix</code></a>에서 소스를 <code class="inline">/data/op_can_creepfix</code>로 동기화해 적용하므로 터미널 복붙 잘림이 없으며, 최초 설치 후 오프라인에서도 <code class="inline">install.py v14 --no-reset</code> 1줄로 즉시 버전을 바꿀 수 있습니다.</li>
+            <li><strong><code class="inline">carrot-wip</code> 업스트림 업데이트 충돌(<code class="inline">pos1 not found</code>) 방지:</strong> 기존 방법 A처럼 <code class="inline">carcontroller.py</code> 내부 블록 전체를 정규식으로 치환하면 <code class="inline">self.pedal_interceptor is None</code> 등 주변 코드 변경 시 즉시 실패했습니다. 방법 B는 거의 변하지 않는 단 3곳에만 1줄 훅을 삽입하고, 전체 버전 로직(v11~v12)을 <code class="inline">creep_fix.py</code>로 분리합니다.</li>
+            <li><strong>100Hz 실시간 루프 100% 보존 (<code class="inline">abs(diff) == 0.0</code>):</strong> <code class="inline">apply_accel</code> 훅을 <code class="inline">self.frame % 2 == 0</code> 바깥(100Hz)에 배치하여 프레임 카운터·미분 저크(<code class="inline">* 100.0</code>)·변화율 제한을 기존 v11 및 신규 v12에서 정확하게 유지합니다.</li>
+            <li><strong>Git 저장소 기반 초단축 1줄 SSH 설치 (~228자):</strong> <a href="https://github.com/GRT47/op_can_creepfix.git" target="_blank" style="color:var(--blue);"><code class="inline">GRT47/op_can_creepfix</code></a>에서 소스를 <code class="inline">/data/op_can_creepfix</code>로 동기화해 적용하므로 터미널 복붙 잘림이 없으며, 최초 설치 후 오프라인에서도 <code class="inline">install.py v11 --no-reset</code> 1줄로 즉시 버전을 바꿀 수 있습니다.</li>
           </ul>
         </div>
         <div class="info-card">
-          <h3>🏆 v15 3단계 소프트 램프인 + v14 저속 리무진 정차 설계 (v11~v15 통합 지원)</h3>
+          <h3>🏆 신규 v12 설계 (v11 실차 19건 진단 반영 · 3대 원래 목표 보존)</h3>
           <ul>
-            <li><strong>① <code class="inline">v15</code> 가속 종료 토크 오버슈트 컷 (<code class="inline">a_jerk &lt; -0.45</code>):</strong> 앞차 감속 시 PID가 <code class="inline">aTarget</code> 위로 양(+) 토크를 더 얹지 않도록 상한 클램핑하여 <code class="inline">0.0 m/s²</code> 통과를 <code class="inline">0.10초</code> 앞당깁니다.</li>
-            <li><strong>② <code class="inline">v15</code> <code class="inline">dc=0</code> 대기 프리차지 + <code class="inline">dc:0→1</code> <code class="inline">0.24초</code> 소프트 램프인:</strong> 유압 비활성 공백기 명령 폭주를 막고, 결합 직후 <code class="inline">down_rate</code>와 <code class="inline">jerk_l</code>을 동시 램프인해 유압 슬랩(<code class="inline">-7.8m/s³</code>)을 제거합니다.</li>
-            <li><strong>③ <code class="inline">v14</code> <code class="inline">5.2km/h</code> 선제 감압 &amp; 무충격 정차 완벽 계승:</strong> <code class="inline">up_lim</code> 잠금 해제, <code class="inline">dc=1</code> 저속 댐핑(<code class="inline">jL=0.7</code>), <code class="inline">0.14m/s</code> 조기 페더링, <code class="inline">1.2초</code> 크립 가드를 그대로 포함합니다.</li>
+            <li><strong>① 원래 목표 100% 보존:</strong> 전 속도 <code class="inline">cb_upper = cb_lower = 0.0</code>(초반 감속 지연 0), 저속 크립 상쇄, <code class="inline">v11</code>의 <code class="inline">0 km/h</code> 무충격 정차(<code class="inline">StandStill 12프레임</code> 디바운스)를 그대로 유지합니다.</li>
+            <li><strong>② 재출발 오점등 &amp; <code class="inline">a_boost</code> 동결 해결:</strong> 가속 중 <code class="inline">StopReq=1</code> 오점등(<code class="inline">3ec--8/9/11</code>, 3건) 및 <code class="inline">-0.30~-0.35</code> 10ms 절벽, <code class="inline">stopping</code> 내 <code class="inline">a_boost</code> 동결(8/19건)과 <code class="inline">creep_comp</code> 과보정(18/19건)을 수정합니다.</li>
+            <li><strong>③ <code class="inline">3.3→2.2 km/h</code> 전환 연속화:</strong> 선제 블렌드, <code class="inline">-0.15</code> 안착, 연속 양방향 레이트 리미터, <code class="inline">1.15 m/s</code> 7점 <code class="inline">jerk_u</code> + <code class="inline">jerk_l</code> 보조로 출렁임과 경계 점프를 제거합니다.</li>
           </ul>
         </div>
       </div>
@@ -690,40 +690,27 @@
         <div class="mode-selector-title">⚙️ 정차 질감 모드 선택 (클릭 시 아래 방법 B 명령어와 Diff 미리보기가 자동 전환됩니다)</div>
         <div class="mode-buttons">
           <button type="button" class="mode-btn active" id="btn-mode-1" onclick="selectMode(1)">
-            <strong>1) 🏆 v15 가속→급감속 3단계 소프트 램프인 + v14 저속 리무진 정차 완성본 (최신 추천)</strong>
-            <span>36.5s 가속→제동 전환 충격 제거(오버슈트 컷 + dc 프리차지/램프인) + v14 저속 재결합/정지충격 0%</span>
+            <strong>1) 🏆 v12 v11 실차 19건 개선 완성본 (최신 추천)</strong>
+            <span>3대 원래 목표 보존 + 재출발 StopReq 오점등 차단 + a_boost 동결 해제 + 3.3→2.2km/h 전환 연속화</span>
           </button>
           <button type="button" class="mode-btn" id="btn-mode-2" onclick="selectMode(2)">
-            <strong>2) ✨ v14 5.2~2.0km/h 선제 감압 + 유압 재결합 이질감 원천 억제 (이전 버전)</strong>
-            <span>저속 5.2→0km/h 재결합·정지충격 0% 검증 완료 (단, 중속 가속→급감속 전환 시 dc=0→1 슬랩 존재)</span>
-          </button>
-          <button type="button" class="mode-btn" id="btn-mode-3" onclick="selectMode(3)">
-            <strong>3) 🔬 v13 310--3 골든 엔벨로프 + 급제동 보호 + 조기 페더링 (구버전)</strong>
-            <span>최종 정지충격 0 + 고속 급제동 보호(decel_boost) (단, 강한 진입 시 up_lim 병목으로 3.1km/h 재결합 잔존)</span>
-          </button>
-          <button type="button" class="mode-btn" id="btn-mode-4" onclick="selectMode(4)">
-            <strong>4) 🎯 v12 양방향 레이트 제어 + 7점 연속 저크 모드 (구버전)</strong>
-            <span>310--3 완벽 정차를 도출한 버전 (단, 진입 조건에 따라 재결합 및 정지충격 편차 존재)</span>
-          </button>
-          <button type="button" class="mode-btn" id="btn-mode-5" onclick="selectMode(5)">
-            <strong>5) 🚀 v11 정지충격 100% 소멸 모드 (구버전 보존)</strong>
-            <span>0km/h 정지충격 0 달성 (단, 3.2→1.6km/h 구간 브레이크 풀렸다 잡히는 느낌 존재)</span>
-          </button>
-        </div>
+            <strong>2) 🚀 v11 정지충격 100% 소멸 (기존 보존)</strong>
+            <span>0km/h 무충격 정차 검증된 기존 기준선 그대로 보존 (v11 코드 변경 없음)</span>
+          </button>        </div>
       </div>
 
       <!-- ONE-CLICK ALL-IN-ONE -->
       <section class="step-card highlight">
         <div class="step-header">
           <div class="step-num" style="background: var(--green);">⚡</div>
-          <h2 class="step-title" id="oneclick-title">한 번에 끝내기 (이전 패치 초기화 + 백업 + v15 가속→급감속 3단계 소프트 램프인 + v14 저속 리무진 정차 완성본 방법 B 패치 + 문법검사)</h2>
+          <h2 class="step-title" id="oneclick-title">한 번에 끝내기 (이전 패치 초기화 + 백업 + v12 v11 실차 19건 개선 완성본 방법 B 패치 + 문법검사)</h2>
         </div>
         <p class="step-desc">
-          SSH 접속 후 아래 명령어를 <strong>복사해서 붙여넣고 Enter</strong>를 치면 <code class="inline">GRT47/op_can_creepfix</code> 저장소를 동기화(<code class="inline">clone/pull</code>)한 뒤, <code class="inline">install.py</code>가 기존 <code class="inline">carcontroller.py</code> 초기화(<code class="inline">git checkout</code>) + <code class="inline">creep_fix.py</code> 설치 + 3줄 최소 훅 적용 + <code class="inline">git diff</code> 확인 + 문법 검사까지 <strong>228자 단 1줄</strong>로 완료합니다.
+          SSH 접속 후 아래 명령어를 <strong>복사해서 붙여넣고 Enter</strong>를 치면 <code class="inline">GRT47/op_can_creepfix</code> 저장소를 동기화(<code class="inline">clone/pull</code>)한 뒤, <code class="inline">install.py</code>가 기존 <code class="inline">carcontroller.py</code> 초기화(<code class="inline">git checkout</code>) + <code class="inline">creep_fix.py</code> 설치 + 3줄 최소 훅 적용 + <code class="inline">git diff</code> 확인 + 문법 검사까지 <strong>231 B 단 1줄</strong>로 완료합니다.
         </p>
         <div class="cmd-box">
           <button class="copy-btn" onclick="copyText('cmd-all', this)">명령어 복사</button>
-          <pre id="cmd-all">if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi &amp;&amp; python3 /data/op_can_creepfix/install.py v15</pre>
+          <pre id="cmd-all">if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi &amp;&amp; python3 /data/op_can_creepfix/install.py v12</pre>
         </div>
       </section>
 
@@ -746,14 +733,14 @@
       <section class="step-card">
         <div class="step-header">
           <div class="step-num">2</div>
-          <h2 class="step-title" id="step2-title">[단계별 실행 시] 방법 B 통합 패치 (v15 가속→급감속 3단계 소프트 램프인 + v14 저속 리무진 정차 완성본) 적용</h2>
+          <h2 class="step-title" id="step2-title">[단계별 실행 시] 방법 B 통합 패치 (v12 v11 실차 19건 개선 완성본) 적용</h2>
         </div>
         <p class="step-desc">
-          이미 <code class="inline">/data/op_can_creepfix</code>가 받은 상태라면 인터넷이 없는 환경에서도 아래 <strong>55자 1줄 명령어</strong>만으로 <code class="inline">creep_fix.py</code>의 <code class="inline">ACTIVE_VERSION</code>을 다른 버전(<code class="inline">v11~v15</code>)으로 즉시 전환할 수 있습니다(중복 훅 방지).
+          이미 <code class="inline">/data/op_can_creepfix</code>가 받은 상태라면 인터넷이 없는 환경에서도 아래 <strong>55자 1줄 명령어</strong>만으로 <code class="inline">creep_fix.py</code>의 <code class="inline">ACTIVE_VERSION</code>을 다른 버전(<code class="inline">v11~v12</code>)으로 즉시 전환할 수 있습니다(중복 훅 방지).
         </p>
         <div class="cmd-box">
           <button class="copy-btn" onclick="copyText('cmd-step2', this)">명령어 복사</button>
-          <pre id="cmd-step2">python3 /data/op_can_creepfix/install.py v15 --no-reset</pre>
+          <pre id="cmd-step2">python3 /data/op_can_creepfix/install.py v12 --no-reset</pre>
         </div>
         <div class="diff-box" id="diff-preview-box">
           <span class="diff-ctx"># [파일 1] /data/openpilot/opendbc_repo/opendbc/car/hyundai/carcontroller.py (불변 3줄 최소 훅)</span>
@@ -768,12 +755,12 @@
           <span class="diff-del">-       self.cb_upper = np.clip(0.9 + accel * 0.2, 0, 1.2)</span>
           <span class="diff-del">-       self.cb_lower = np.clip(0.8 + accel * 0.2, 0, 1.2)</span>
           <span class="diff-add">+       creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)</span>
-          <span class="diff-ctx" style="margin-top:10px;"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = "v15")</span>
-          <span class="diff-add">+ ACTIVE_VERSION = "v15"  # dc_ramp=True (가속→제동 3단계 램프인) + v14 저속 리무진 정차</span>
-          <span class="diff-add">+ - [1단계 36.5s] a_jerk &lt; -0.45 일 때 양(+) 구동 토크 오버슈트 즉시 컷 (trim 최대 85%)</span>
-          <span class="diff-add">+ - [2단계 유압대기] dc_engage_frames &lt; 28 &amp; dc=0 일 때 stage_floor=max(aTarget,-0.58) 프리차지 홀드</span>
-          <span class="diff-add">+ - [3단계 유압결합] dc=1 직후 0.24초 down_rate(0.018→0.055) + dc_jerk_cap(1.8→5.0) 소프트 램프인</span>
-          <span class="diff-add">+ - [저속 5.2→0km/h] v14 5.2km/h 선제 감압 + up_lim 잠금해제(0.0110) + dc=1 댐핑(jL=0.7) + 0.14m/s 조기 페더링</span>
+          <span class="diff-ctx" style="margin-top:10px;"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = "v12")</span>
+          <span class="diff-add">+ ACTIVE_VERSION = "v12"  # v11 기준선 + 실차 19건/재출발 3건 진단 개선 (전 속도 ComfortBand=0.0 유지)</span>
+          <span class="diff-add">+ - [재출발 가드] is_launching + accel_latch_count &gt;= 12 + pid 복귀 슬루(-0.025/frame)</span>
+          <span class="diff-add">+ - [동결·과보정] eff_ac(+0.03) + down_cond 정합화 + fade_by_target([-0.30, -0.05])</span>
+          <span class="diff-add">+ - [전환 연속화] blend([1.05,1.50]) + creep_comp([-0.22,-0.20,-0.15,0.0]) + 연속 레이트 리미터</span>
+          <span class="diff-add">+ - [7점 jerk] vEgo &lt; 1.15m/s jerk_u(0.7→1.6→0.8) + jerk_l(1.25) 보조 · cb_upper=cb_lower=0.0</span>
         </div>
       </section>
 
@@ -814,10 +801,10 @@
       <section class="step-card" style="border-color: rgba(56, 189, 248, 0.45);">
         <div class="step-header">
           <div class="step-num" style="background: var(--blue); color: #082f49;">✔</div>
-          <h2 class="step-title">현재 적용된 방법 B / 방법 A 버전(<code class="inline">v15 ~ v11</code>) 및 재부팅 반영 자동 진단</h2>
+          <h2 class="step-title">현재 적용된 방법 B / 방법 A 버전(<code class="inline">v12 / v11</code>) 및 재부팅 반영 자동 진단</h2>
         </div>
         <p class="step-desc">
-          현재 기기에 <strong>① 방법 B(<code class="inline">creep_fix.py</code> + 3줄 훅) 또는 구형 방법 A 중 어떤 버전(<code class="inline">v15 / v14 / v13 / v12 / v11</code>)이 적용되었는지</strong>, <strong>② 두 파일의 파이썬 문법 정상 여부</strong>, <strong>③ 패치 후 재부팅 완료 여부</strong>까지 3단계로 자동 진단합니다.
+          현재 기기에 <strong>① 방법 B(<code class="inline">creep_fix.py</code> + 3줄 훅) 또는 구형 방법 A 중 어떤 버전(<code class="inline">v12 / v11</code>)이 적용되었는지</strong>, <strong>② 두 파일의 파이썬 문법 정상 여부</strong>, <strong>③ 패치 후 재부팅 완료 여부</strong>까지 3단계로 자동 진단합니다.
         </p>
         <div class="cmd-box">
           <button class="copy-btn" onclick="copyText('cmd-verify', this)">명령어 복사</button>
@@ -825,9 +812,9 @@
         </div>
         <div class="tip">
           💡 <strong>정상 출력 예시:</strong><br>
-          <code class="inline">✅ [1/3] 통합 패치(방법 B v15 가속→급감속 3단계 램프인 + v14 저속 리무진 정차 완성본): 적용됨 -&gt; ACTIVE_VERSION = v15</code><br>
+          <code class="inline">✅ [1/3] 통합 패치(방법 B v12 v11 실차개선 완성본): 적용됨 -&gt; ACTIVE_VERSION = v12</code><br>
           <code class="inline">✅ [2/3] 문법 검사: carcontroller.py + creep_fix.py 정상 통과</code><br>
-          <code class="inline">✅ [3/3] 재부팅 반영: 완료 (현재 방법 B v15 가속→급감속 3단계 램프인 + v14 저속 리무진 정차 완성본 모드로 실주행 프로세스 작동 중!)</code>
+          <code class="inline">✅ [3/3] 재부팅 반영: 완료 (현재 방법 B v12 v11 실차개선 완성본 모드로 실주행 프로세스 작동 중!)</code>
         </div>
       </section>
 
@@ -851,34 +838,31 @@
     </div>
 
     <!-- ==========================================
-         PAGE 2: 버전별 변경 이력 (순정 → v15)
+         PAGE 2: 버전별 변경 이력 (순정 → v12)
          ========================================== -->
     <div id="page-history" style="display: none;">
       <header>
         <div class="badge" style="background: rgba(56, 189, 248, 0.15); color: var(--blue); border-color: rgba(56, 189, 248, 0.35);">📜 패치 진화 리포트 · 100Hz 주행 로그 실측 기반 · 방법 B 독립 모듈 지원</div>
-        <h1>구형 CAN 감속 지연 &amp; 크립 패치 버전별 정리 (순정 → v15)</h1>
-        <p class="subtitle">각 버전에서 <strong>무엇을 바꿨는지</strong>, <strong>실제 주행 로그에서 어떤 결과가 나왔는지</strong>, <strong>왜 다음 버전이 필요했는지</strong> 한눈에 확인하실 수 있습니다. (<code class="inline">v11~v15</code> 전 버전이 방법 B <code class="inline">creep_fix.py</code>로 통합 제공됩니다.)</p>
+        <h1>구형 CAN 감속 지연 &amp; 크립 패치 버전별 정리 (순정 → v12)</h1>
+        <p class="subtitle">각 버전에서 <strong>무엇을 바꿨는지</strong>, <strong>실제 주행 로그에서 어떤 결과가 나왔는지</strong>, <strong>왜 다음 버전이 필요했는지</strong> 한눈에 확인하실 수 있습니다. (<code class="inline">v11~v12</code> 전 버전이 방법 B <code class="inline">creep_fix.py</code>로 통합 제공됩니다.)</p>
       </header>
 
     <!-- 1. 한눈에 보기 비교표 -->
     <section class="table-card">
-      <h2>🚦 1. 속도 구간별 버전 진화 과정 (한눈에 비교: 순정 → v15)</h2>
-      <table class="cmp-table" style="min-width: 1220px;">
+      <h2>🚦 1. 속도 구간별 버전 진화 과정 (한눈에 비교: 순정 → v12)</h2>
+      <table class="cmp-table" style="min-width: 1020px;">
         <thead>
           <tr>
-            <th style="width: 8%;">속도 구간</th>
-            <th style="width: 7%;">📦 순정</th>
-            <th style="width: 7%;">🧪 v1~v2</th>
-            <th style="width: 7%;">🏆 v3</th>
-            <th style="width: 7%;">🧪 v5~v6</th>
-            <th style="width: 7%;">🧪 v7~v8</th>
-            <th style="width: 7%;">🏆 v9</th>
-            <th style="width: 7%;">💎 v10</th>
-            <th style="width: 7%;">🚀 v11</th>
-            <th style="width: 8%;">🎯 v12</th>
-            <th style="width: 8%;">🔬 v13</th>
-            <th style="width: 9%;">✨ v14</th>
-            <th style="width: 11%;">🏆 v15 (최종 완성본)</th>
+            <th style="width: 10%;">속도 구간</th>
+            <th style="width: 9%;">📦 순정</th>
+            <th style="width: 9%;">🧪 v1~v2</th>
+            <th style="width: 9%;">🏆 v3</th>
+            <th style="width: 9%;">🧪 v5~v6</th>
+            <th style="width: 9%;">🧪 v7~v8</th>
+            <th style="width: 9%;">🏆 v9</th>
+            <th style="width: 9%;">💎 v10</th>
+            <th style="width: 12%;">🚀 v11 (보존)</th>
+            <th style="width: 15%;">🏆 v12 (최종 완성본)</th>
           </tr>
         </thead>
         <tbody>
@@ -917,20 +901,8 @@
               전 속도 <code class="inline">Band=0</code>
             </td>
             <td>
-              <span class="pill pill-warn">⚠️ 급제동 jL 붕괴</span><br>
-              <code class="inline">-4.0</code> 포화 시 <code class="inline">jL=1.0</code>
-            </td>
-            <td>
-              <span class="pill pill-good">✅ 급제동 완벽 보호</span><br>
-              <code class="inline">decel_boost</code> (<code class="inline">jL=5.0</code>)
-            </td>
-            <td>
-              <span class="pill pill-warn">⚠️ 가속→급감속 36.5s</span><br>
-              <code class="inline">dc=0→1</code> 슬랩(<code class="inline">-7.8m/s³</code>)
-            </td>
-            <td>
-              <span class="pill pill-best">🏆 가속→제동 무충격 + 급제동 보호</span><br>
-              오버슈트 컷 + <code class="inline">dc</code> 프리차지/램프인
+              <span class="pill pill-best">🏆 즉시 개입 유지</span><br>
+              전 속도 <code class="inline">Band=0.0</code> 보존
             </td>
           </tr>
           <tr>
@@ -968,20 +940,8 @@
               목표 1:1 추종
             </td>
             <td>
-              <span class="pill pill-good">✅ 매끈한 단일 곡선</span><br>
-              목표 1:1 추종
-            </td>
-            <td>
-              <span class="pill pill-good">✅ 즉각 응답 + 매끈</span><br>
-              초기 <code class="inline">dc=1</code> 지연 제거
-            </td>
-            <td>
-              <span class="pill pill-good">✅ 즉각 응답 + 매끈</span><br>
-              초기 <code class="inline">dc=1</code> 지연 제거
-            </td>
-            <td>
-              <span class="pill pill-best">🏆 즉각 응답 + 소프트 램프인</span><br>
-              유압 데드타임 와인드업 원천 차단
+              <span class="pill pill-best">🏆 매끈한 단일 곡선</span><br>
+              목표 1:1 추종 + 지연 0
             </td>
           </tr>
           <tr>
@@ -1015,28 +975,16 @@
               회생종료 시 유압 재클램프
             </td>
             <td>
-              <span class="pill pill-warn">⚠️ 20.24s 풀림·재잡힘</span><br>
-              <code class="inline">3.2→1.6km/h</code> 유압 공백
+              <span class="pill pill-warn">⚠️ 14/19건 풀림·출렁임</span><br>
+              <code class="inline">3.3→2.2km/h</code> · 과보정 18/19
             </td>
             <td>
-              <span class="pill pill-warn">⚠️ 310--3 완벽 / 편차</span><br>
-              <code class="inline">up_lim</code> 과억제 재결합 잔존
-            </td>
-            <td>
-              <span class="pill pill-warn">⚠️ 30.65s 재결합 잔존</span><br>
-              <code class="inline">up_lim</code>이 <code class="inline">hyd_env</code> 차단
-            </td>
-            <td>
-              <span class="pill pill-good">✅ 선제 감압 + 재결합 억제</span><br>
-              <code class="inline">5.2kph</code> 감압 + <code class="inline">up_lim</code> 해방 + <code class="inline">jL=0.7</code>
-            </td>
-            <td>
-              <span class="pill pill-best">🏆 선제 감압 + 재결합 억제 완벽 유지</span><br>
-              <code class="inline">319--3</code> 실주행 리무진 정차 검증
+              <span class="pill pill-best">🏆 전환 연속화 + 과보정 완화</span><br>
+              선제 블렌드 + <code class="inline">-0.15</code> 안착 + 7점 <code class="inline">jU/jL</code>
             </td>
           </tr>
           <tr>
-            <td class="speed-col">정차 직전 끝단<br><code class="inline">0.9 → 0 km/h</code></td>
+            <td class="speed-col">정차·재출발 끝단<br><code class="inline">0.9 → 0 km/h</code></td>
             <td>
               <span class="pill pill-bad">❌ 막판에 '턱' 멈춤</span><br>
               기어가다가 급정지
@@ -1066,24 +1014,12 @@
               간헐적(3/11) 조기 StandStill
             </td>
             <td>
-              <span class="pill pill-good">✅ 정지충격 0 (4/4회)</span><br>
-              0.12초 디바운스 + 함정제거
+              <span class="pill pill-warn">⚠️ 정지충격 0 (0.21°/s)</span><br>
+              재출발 SR 오점등 3건 · 동결 8/19
             </td>
             <td>
-              <span class="pill pill-warn">⚠️ 정지충격 빈도 증가</span><br>
-              <code class="inline">0.105m/s</code> 감압지연·2차펄스
-            </td>
-            <td>
-              <span class="pill pill-good">✅ 정지충격 0 달성</span><br>
-              <code class="inline">ΔpitchR = 0.15 deg/s</code>
-            </td>
-            <td>
-              <span class="pill pill-good">✅ 무충격·무크립 검증</span><br>
-              <code class="inline">319--3</code> 정차 충격 0% 확인
-            </td>
-            <td>
-              <span class="pill pill-best">🏆 무충격·무크립 완성</span><br>
-              <code class="inline">0.14m/s -0.29</code> + <code class="inline">0.25s</code> 고정 + <code class="inline">1.2s</code> 크립가드
+              <span class="pill pill-best">🏆 v11 무충격 + 버그 수정</span><br>
+              재출발 오점등 0건 · <code class="inline">a_boost</code> 해제
             </td>
           </tr>
         </tbody>
@@ -1104,11 +1040,8 @@
       <button class="filter-btn" onclick="filterVer('v8', this)">👑 v8 패치 (무울컥·무충격)</button>
       <button class="filter-btn" onclick="filterVer('v9', this)">🏆 v9 패치 (늘어짐 제거)</button>
       <button class="filter-btn" onclick="filterVer('v10', this)">💎 v10 패치 (미세반동 제거)</button>
-      <button class="filter-btn" onclick="filterVer('v11', this)">🚀 v11 패치 (정지충격 100% 소멸)</button>
-      <button class="filter-btn" onclick="filterVer('v12', this)">🎯 v12 패치 (310--3 완벽 정차 도출)</button>
-      <button class="filter-btn" onclick="filterVer('v13', this)">🔬 v13 패치 (정지충격 0 검증)</button>
-      <button class="filter-btn" onclick="filterVer('v14', this)">✨ v14 패치 (유압 재결합 이질감 해결)</button>
-      <button class="filter-btn" onclick="filterVer('v15', this)">🏆 v15 패치 (가속→급감속 유압 슬랩 3단계 제어 · 최종 완성본)</button>
+      <button class="filter-btn" onclick="filterVer('v11', this)">🚀 v11 패치 (기존 보존)</button>
+      <button class="filter-btn" onclick="filterVer('v12', this)">🏆 v12 패치 (v11 실차 19건 개선 · 최종 완성본)</button>
     </div>
 
     <!-- [순정] -->
@@ -1642,10 +1575,10 @@
     <article class="ver-card v4-highlight" data-ver="v11">
       <div class="ver-header">
         <div class="ver-title-wrap">
-          <span class="ver-tag tag-v4">🚀 v11 패치 (직전 감속충격 0 · 정지충격 100% 일관 소멸 완성본 · 최종 추천)</span>
+          <span class="ver-tag tag-v4">🚀 v11 패치 (정지충격 100% 소멸 · 기존 보존)</span>
           <h2 class="ver-title">회생→유압 전환 무충격 블렌딩 + <code class="inline">jerk_u</code> 5점 프로파일 + <code class="inline">StandStill</code> 0.12초 디바운스</h2>
         </div>
-        <span style="font-size:13px; color:var(--purple); font-weight:700;">★ 최종 무충격·무반동 추천 모드</span>
+        <span style="font-size:13px; color:var(--muted); font-weight:700;">기존 기준선 보존 모드</span>
       </div>
 
       <div class="ver-sec-title">🎯 무엇을 바꿨나? (<code class="inline">v10 → v11</code> 4대 핵심 개선점)</div>
@@ -1723,7 +1656,7 @@
           </ul>
         </div>
         <div class="res-box bad">
-          <h4>⚠️ 새로 규명된 이슈: <code class="inline">3.25 → 1.60 km/h</code> 브레이크 풀림 후 재잡힘 (→ v12 설계 이유)</h4>
+          <h4>⚠️ 실차 19건 진단에서 확인된 이슈 (→ 신규 v12 개선 근거)</h4>
           <ul>
             <li><strong>1. 회생 컷오프(<code class="inline">3.25 km/h</code>) 순간 제동 공백(Release Hole, <code class="inline">30a--14</code>의 <code class="inline">20.24s</code>):</strong> <code class="inline">[0.50, 1.05]</code> <code class="inline">PID Blend</code>와 약해진 <code class="inline">creep_comp(-0.08)</code>가 겹쳐 <code class="inline">aReq</code>가 <code class="inline">-0.89 → -0.63</code>으로 급상승(<code class="inline">daReq/dt &gt; 0</code>)했고, <code class="inline">vEgo &gt;= 0.65 m/s</code>에서 <code class="inline">jU=0.5~0.7, jL=1.0</code>이 묶여 유압 인계가 지연되면서 4건 모두 브레이크가 살짝 풀렸습니다(<code class="inline">lonAc +0.41~+0.63 m/s²</code>).</li>
             <li><strong>2. <code class="inline">2.34 → 1.60 km/h</code> 뒤늦은 재잡힘(Re-Grab, <code class="inline">30a--14</code>의 <code class="inline">20.95s</code>):</strong> <code class="inline">0.65 m/s</code> 통과 즉시 <code class="inline">jU=1.8</code> 급상승 + <code class="inline">creep_comp=-0.22</code> 급강하 및 <code class="inline">stopping</code> 진입 시 <code class="inline">min_decel=-0.30</code> 대비 감속 부족으로 <code class="inline">up_step=0</code> 동결이 걸려 유압이 뒤늦게 다시 잡혔습니다.</li>
@@ -1733,381 +1666,69 @@
     </article>
 
     <!-- [v12] -->
-    <article class="ver-card" data-ver="v12">
+    <article class="ver-card v4-highlight" data-ver="v12">
       <div class="ver-header">
         <div class="ver-title-wrap">
-          <span class="ver-tag tag-v4">🎯 v12 패치 (310--3 완벽 정차 골든 프로파일 도출 · 11건 실차 검증)</span>
-          <h2 class="ver-title">회생 컷오프 선제 <code class="inline">creep_comp(-0.18)</code> + 양방향 레이트 제어(<code class="inline">up_lim/down_lim</code>) + 7점 연속 <code class="inline">jerk_u/jerk_l</code></h2>
+          <span class="ver-tag tag-v4">🏆 v12 패치 (v11 실차 19건 진단 기반 개선 · 최종 완성본)</span>
+          <h2 class="ver-title">재출발 <code class="inline">StopReq</code> 오점등 차단 + <code class="inline">a_boost</code> 동결 해제 + <code class="inline">3.3→2.2km/h</code> 연속 전환</h2>
         </div>
-        <span style="font-size:13px; color:var(--muted);">실차 로그: <code class="inline">20261026 (11건 전수: 30e--11_위험 ~ 310--3_완벽)</code></span>
+        <span style="font-size:13px; color:var(--green); font-weight:700;">★ 현재 기본 추천 모드 (방법 B)</span>
       </div>
 
-      <div class="ver-sec-title">🎯 무엇을 바꿨나? (<code class="inline">v11 → v12</code> 4대 핵심 개선점)</div>
+      <div class="ver-sec-title">🎯 무엇을 바꿨나? (<code class="inline">v11 → v12</code> · 원래 3대 목표 100% 보존)</div>
       <div class="one-liner-box">
-        1) <strong>회생 컷오프(<code class="inline">3.3 km/h = 0.92 m/s</code>) 이전 <code class="inline">creep_comp(-0.18)</code> 선제 안착 &amp; PID 블렌드 상향 (<code class="inline">1.50 → 1.05 m/s</code>):</strong> PID 적분 완화를 <code class="inline">3.8 km/h</code> 위에서 미리 끝내고 <code class="inline">3.3 → 1.8 km/h</code> 구간에서 <code class="inline">creep_comp</code>를 <code class="inline">-0.18 → -0.22</code>로 평탄하게 유지해 전환 순간 브레이크 들림과 급강하를 동시에 제거합니다.<br>
-        2) <strong>회생→유압 전환 구간(<code class="inline">3.6 → 1.9 km/h</code>) 양방향 레이트 제어 (<code class="inline">up_lim</code> &amp; <code class="inline">down_lim</code>):</strong> 회생 종료로 실감속도(<code class="inline">eff_ac</code>)가 목표(<code class="inline">aTarget</code>)보다 약해질 때 브레이크 해제 속도(<code class="inline">up_lim</code>)를 <code class="inline">+0.0008/frame</code>으로 자동 제한하여 <code class="inline">20.24s</code> 제동 공백을 꽉 잡아줍니다.<br>
-        3) <strong><code class="inline">HyundaiJerk</code> 7점 연속 <code class="inline">jerk_u</code>(<code class="inline">vEgo &lt; 1.15 m/s</code>) + 전환 구간 <code class="inline">jerk_l = 1.3</code> 인계 부스트:</strong> <code class="inline">0.65 m/s</code> 절벽을 없애고 <code class="inline">3.3 → 2.2 km/h</code>에서 <code class="inline">jU = 1.2~1.3, jL = 1.3</code>으로 유압을 즉시 인계받아 무제동 활주와 뒤늦은 재잡힘을 차단합니다.<br>
-        4) <strong><code class="inline">stopping</code> 진입 초기(<code class="inline">1.8 → 1.0 km/h</code>) 감압 동결 해제 (<code class="inline">min_decel = -0.20, a_boost = -0.10, 최소 up_step = 0.0010</code>):</strong> 진입 직후 브레이크가 얼어붙어 <code class="inline">1.6 km/h</code>에서 다시 잡히던 현상을 해소하고, 마지막 <code class="inline">0.5 → 0.0 km/h</code>는 <code class="inline">v11</code>의 무충격 정차를 그대로 유지합니다.
+        <strong>보존되는 3대 원래 목표:</strong> ① 전 속도 <code class="inline">cb_upper = cb_lower = 0.0</code>(감속 초반 밀림 제거), ② 저속 모터 크립 상쇄(<code class="inline">creep_comp</code>), ③ <code class="inline">v11</code>의 <code class="inline">0 km/h</code> 무충격 최종 정차(<code class="inline">StandStill</code> 12프레임 디바운스 + <code class="inline">-0.0025/frame</code> 소프트 홀드).<br><br>
+        1) <strong>재출발 <code class="inline">StopReq=1</code> 오점등(3건) 및 10ms 절벽 낙하(<code class="inline">-0.30~-0.35</code>) 차단:</strong> <code class="inline">is_launching</code> 가드(<code class="inline">aTarget &gt;= -0.02</code>, <code class="inline">TQI_SCC &gt;= 6.5</code>, <code class="inline">accel &gt;= -0.02</code>, <code class="inline">aEgo &gt; 0.20</code>)와 <code class="inline">accel_latch_count &gt;= 12</code> 디바운스, <code class="inline">pid</code> 복귀 슬루(<code class="inline">-0.025/frame</code>), <code class="inline">LongCtrlState.off</code> 초기화를 추가했습니다.<br>
+        2) <strong><code class="inline">stopping</code> 내 <code class="inline">a_boost</code> 동결(8/19건) 해제 &amp; <code class="inline">creep_comp</code> 과보정(18/19건) 완화:</strong> <code class="inline">eff_ac = min(lon_ac, aEgo + 0.03)</code>로 편향을 줄이고, <code class="inline">down_cond</code>를 <code class="inline">eff_ac &gt; min_decel + 0.02</code> 또는 <code class="inline">aEgo &gt; min_decel + 0.04</code>로 정합화했으며, <code class="inline">fade_by_target</code>을 <code class="inline">[-0.30, -0.05]</code>로 완화했습니다.<br>
+        3) <strong><code class="inline">3.3 → 2.2 km/h</code> 회생→유압 전환 연속화 &amp; 하드 래치 제거:</strong> PID 블렌드를 <code class="inline">1.50 → 1.05 m/s</code>로 앞당기고 <code class="inline">creep_comp</code>를 <code class="inline">[-0.22, -0.20, -0.15, 0.0]</code>로 조정했습니다. 하드 <code class="inline">max(accel, prev_accel)</code> 래치는 <code class="inline">w = interp(vEgo, [0.95, 1.15]) * interp(aTarget, [-1.05, -0.80])</code> 연속 양방향 레이트 리미터로 교체했고, <code class="inline">apply_jerk</code>는 <code class="inline">vEgo &lt; 1.15 m/s</code> 7점 연속 <code class="inline">jerk_u</code> + <code class="inline">jerk_l</code>(<code class="inline">1.25</code>) 보조를 적용합니다.<br>
+        4) <strong>방어 코드 보강:</strong> <code class="inline">ESP12.LONG_ACCEL</code>, <code class="inline">TCS13.StandStill</code>, <code class="inline">TCS13.TQI_SCC</code> 키 존재 검사 적용 및 미사용 <code class="inline">DCEnable</code> 조회 제거.
       </div>
 
-      <div class="ver-sec-title">💻 이전 버전 대비 변경된 코드 (<code class="inline">v11 → v12</code> 정확한 차이)</div>
+      <div class="ver-sec-title">💻 방법 B 구조 &amp; 핵심 코드 (<code class="inline">creep_fix.py</code> <code class="inline">ACTIVE_VERSION = "v12"</code> + <code class="inline">carcontroller.py</code> 3줄 훅)</div>
       <div class="diff-box">
-        <span class="diff-ctx">      if self.CP.openpilotLongitudinalControl:</span>
-        <span class="diff-ctx">        lon_ac = float(CS.cp.vl["ESP12"]["LONG_ACCEL"]) if (CS.cp is not None and "ESP12" in CS.cp.vl and "LONG_ACCEL" in CS.cp.vl["ESP12"]) else float(CS.out.aEgo)</span>
-        <span class="diff-del">-       eff_ac = float(min(lon_ac, CS.out.aEgo + 0.10))</span>
-        <span class="diff-add">+       eff_ac = float(min(lon_ac, CS.out.aEgo + 0.03))</span>
-        <span class="diff-ctx">        if stopping:</span>
-        <span class="diff-ctx">          ...</span>
-        <span class="diff-ctx">          if not getattr(self, "stop_req_latched", False):</span>
-        <span class="diff-ctx">            stopping = False</span>
-        <span class="diff-ctx">            stop_feather = float(np.interp(CS.out.vEgo, [0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]))</span>
-        <span class="diff-del">-           min_decel = float(np.interp(CS.out.vEgo, [0.06, 0.12, 0.25, 0.40], [-0.04, -0.09, -0.20, -0.30]))</span>
-        <span class="diff-del">-           a_boost = float(np.interp(eff_ac - min_decel, [0.0, 0.15], [0.0, -0.18]))</span>
-        <span class="diff-add">+           min_decel = float(np.interp(CS.out.vEgo, [0.06, 0.12, 0.25, 0.42], [-0.04, -0.08, -0.14, -0.20]))</span>
-        <span class="diff-add">+           a_boost = float(np.interp(eff_ac - min_decel, [0.0, 0.15], [0.0, -0.10]))</span>
-        <span class="diff-ctx">            target_accel = float(stop_feather + a_boost)</span>
-        <span class="diff-ctx">            prev_accel = float(getattr(self, "accel_feather_last", accel))</span>
-        <span class="diff-ctx">            down_step = 0.005 if ((CS.out.vEgo &gt; 0.14 and eff_ac &gt; -0.02) or prev_accel &gt; stop_feather + 0.02) else 0.0</span>
-        <span class="diff-del">-           up_step = float(np.interp(eff_ac - min_decel, [-0.08, 0.02], [0.0032, 0.0])) if CS.out.vEgo &gt; 0.12 else 0.0030</span>
-        <span class="diff-add">+           up_step = float(np.interp(eff_ac - min_decel, [-0.06, 0.04], [0.0032, 0.0010])) if CS.out.vEgo &gt; 0.12 else 0.0030</span>
-        <span class="diff-ctx">            accel = float(np.clip(target_accel, prev_accel - down_step, prev_accel + up_step))</span>
-        <span class="diff-ctx">            self.accel_feather_last = float(accel)</span>
-        <span class="diff-ctx">          ...</span>
-        <span class="diff-ctx">        else:</span>
-        <span class="diff-ctx">          self.stop_req_latched = False</span>
-        <span class="diff-ctx">          self.standstill_count = 0</span>
-        <span class="diff-ctx">          if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo &lt; 1.5 and actuators.aTarget &lt; -0.05:</span>
-        <span class="diff-del">-           if CS.out.vEgo &lt; 1.05 and actuators.aTarget &gt; -0.80 and accel &lt; actuators.aTarget - 0.12:</span>
-        <span class="diff-del">-             blend = float(np.interp(CS.out.vEgo, [0.50, 1.05], [0.55, 0.0]))</span>
-        <span class="diff-del">-             accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.12) * blend)</span>
-        <span class="diff-del">-           creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.45, 0.85, 1.45], [-0.26, -0.22, -0.08, 0.0]))</span>
-        <span class="diff-add">+           if actuators.aTarget &gt; -0.80 and accel &lt; actuators.aTarget - 0.14:</span>
-        <span class="diff-add">+             blend = float(np.interp(CS.out.vEgo, [1.05, 1.50], [0.30, 0.0]))</span>
-        <span class="diff-add">+             accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.14) * blend)</span>
-        <span class="diff-add">+           creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.50, 0.92, 1.45], [-0.25, -0.22, -0.18, 0.0]))</span>
-        <span class="diff-ctx">            fade_by_target = float(np.interp(actuators.aTarget, [-0.20, -0.05], [1.0, 0.0]))</span>
-        <span class="diff-del">-           fade_by_accel = float(np.interp(accel, [-0.75, -0.28], [0.20, 1.0]))</span>
-        <span class="diff-add">+           fade_by_accel = float(np.interp(accel, [-0.80, -0.30], [0.25, 1.0]))</span>
-        <span class="diff-ctx">            accel = float(np.clip(accel + creep_comp * fade_by_target * fade_by_accel, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))</span>
-        <span class="diff-ctx">            prev_accel = float(getattr(self, "accel_feather_last", accel))</span>
-        <span class="diff-del">-           if CS.out.vEgo &lt; 0.95 and actuators.aTarget &gt; -0.80 and eff_ac &lt; -0.18:</span>
-        <span class="diff-del">-             accel = float(max(accel, prev_accel))</span>
-        <span class="diff-add">+           if CS.out.vEgo &lt; 1.00 and actuators.aTarget &gt; -0.80:</span>
-        <span class="diff-add">+             down_lim = 0.0 if eff_ac &lt; min(actuators.aTarget - 0.04, -0.42) else 0.004</span>
-        <span class="diff-add">+             up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.05, 0.10], [0.0035, 0.0008])) if CS.out.vEgo &gt; 0.52 else 0.0040</span>
-        <span class="diff-add">+             accel = float(np.clip(accel, prev_accel - down_lim, prev_accel + up_lim))</span>
-        <span class="diff-ctx">          self.accel_feather_last = float(accel)</span>
-        <span class="diff-ctx">      ...</span>
-        <span class="diff-del">-     if CS.out.vEgo &lt; 0.65:</span>
-        <span class="diff-del">-       self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.45, 0.65], [0.7, 0.9, 1.8, 1.8, 0.8])))</span>
-        <span class="diff-add">+     if CS.out.vEgo &lt; 1.15:</span>
-        <span class="diff-add">+       self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.60, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.2, 0.8])))</span>
-        <span class="diff-add">+       self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.55, 0.75, 0.95, 1.15], [1.0, 1.3, 1.3, 1.0])))</span>
-      </div>
-
-      <div class="ver-sec-title">📊 실제 주행 로그 결과 (<code class="inline">20261026</code> 11건 전수 100Hz 분석: <code class="inline">310--3_완벽</code> vs <code class="inline">30e--11_위험</code> 외 9건)</div>
-      <div class="result-grid">
-        <div class="res-box good">
-          <h4>✅ 완벽 정차(<code class="inline">310--3_완벽</code>, <code class="inline">30f--9</code>, <code class="inline">30f--14</code>)에서 증명된 골든 프로파일</h4>
-          <ul>
-            <li><strong>무재결합·무충격 골든 정차 달성:</strong> <code class="inline">310--3_완벽</code>에서 <code class="inline">2.8 → 1.6 km/h</code> 구간 <code class="inline">aReq = -0.44 ~ -0.50 m/s²</code>, <code class="inline">0.50 km/h (0.14 m/s)</code> 시점 <code class="inline">aReq = -0.29 m/s²</code> 조기 안착으로 <code class="inline">ΔlonAc = -0.15 m/s²</code>, 최종 정지 <code class="inline">ΔpitchR = 0.25 deg/s</code>의 완벽한 리무진 정차 확인!</li>
-          </ul>
-        </div>
-        <div class="res-box bad">
-          <h4>⚠️ 11개 로그 비교로 규명된 3대 잔여 원인 (→ v13 설계 이유)</h4>
-          <ul>
-            <li><strong>1. 고속 급감속 시 <code class="inline">jerk_l</code> 붕괴 (<code class="inline">30e--11_위험</code>, <code class="inline">78 → 25 km/h</code>):</strong> <code class="inline">aTarget</code>이 <code class="inline">-4.00 m/s²</code> 바닥에 포화되는 순간 <code class="inline">self.jerk = 0</code>이 되어 <code class="inline">jerk_l</code>이 <code class="inline">5.0 → 1.0 m/s³</code>으로 붕괴됨.</li>
-            <li><strong>2. <code class="inline">3.3 → 1.6 km/h</code> 브레이크 재결합 충격 잔존 (<code class="inline">30e--13, 15, 9, 30f--12</code>):</strong> <code class="inline">blend(0.30)</code> 부족 + <code class="inline">up_lim(0.0008)</code> 과억제 + <code class="inline">jerk_l=1.3</code> 유지로 회생 종료 뒤 <code class="inline">aReq</code>가 <code class="inline">-0.74 ~ -0.98 m/s²</code>에 갇혀 ESC 유압 펌프가 <code class="inline">lonAc</code>를 <code class="inline">-0.68 ~ -0.78</code>로 재클램핑함.</li>
-            <li><strong>3. 최종 정지 충격 빈도 증가 (<code class="inline">30e--13, 15, 16, 30f--12</code>):</strong> ① 4륜 실제 정지(<code class="inline">0.105 m/s = 0.38 km/h</code>) 직전 감압 지연(<code class="inline">aReq = -0.35~-0.44</code>에서 락업), ② <code class="inline">30e--16</code>의 <code class="inline">prev_accel &gt; stop_feather + 0.02</code> 역방향 재가압 버그, ③ <code class="inline">stopReq=1</code> 직후 <code class="inline">tqi/dc</code> 전환 중 조기 홀드 램프에 의한 2차 유압 펄스.</li>
-          </ul>
-        </div>
-      </div>
-    </article>
-
-    <!-- [v13] -->
-    <article class="ver-card" data-ver="v13">
-      <div class="ver-header">
-        <div class="ver-title-wrap">
-          <span class="ver-tag tag-v3">v13 패치 (310--3 골든 엔벨로프 · 고속 급제동 보호 · 조기 페더링 도입)</span>
-          <h2 class="ver-title"><code class="inline">hyd_env</code> 골든 유압 인계 엔벨로프 + <code class="inline">0.14 m/s → -0.29</code> 조기 페더링 + <code class="inline">stopReq=1</code> <code class="inline">0.25s</code> 안정화 + <code class="inline">1.2s</code> 크립 안전 가드</h2>
-        </div>
-        <span style="font-size:13px; color:var(--green); font-weight:700;">※ v14로 진화</span>
-      </div>
-
-      <div class="ver-sec-title">🎯 무엇을 바꿨나? (<code class="inline">v12 → v13</code> 4대 핵심 개선점)</div>
-      <div class="one-liner-box">
-        1) <strong>[<code class="inline">30e--11_위험</code> 해결] 중·고속 제동 <code class="inline">decel_boost</code> 추가:</strong> 감속 요구량(<code class="inline">-accel</code>)에 비례해 <code class="inline">jerk_l</code>을 부스트하여, 초기 제동 응답 지연을 줄이고 <code class="inline">aTarget = -4.00 m/s²</code> 포화(<code class="inline">self.jerk = 0</code>) 시에도 <code class="inline">jerk_l = 5.0 m/s³</code> 최대 제동 응답을 끝까지 유지합니다.<br>
-        2) <strong>[<code class="inline">3.3 → 1.6 km/h</code> 재결합 충격 개선 시도] <code class="inline">310--3_완벽</code> 골든 유압 인계 엔벨로프(<code class="inline">hyd_env</code>) 적용:</strong> PID 적분 블렌딩을 65%로 높이고, 회생 컷오프(<code class="inline">3.4 km/h</code>) 통과 후 실제 차체가 감속 중일 때 <code class="inline">aReq</code> 상한선을 <code class="inline">310--3_완벽</code> 궤적(<code class="inline">0.92 m/s: -0.64 → 0.65 m/s: -0.52 → 0.42 m/s: -0.44</code>)으로 수렴시켰습니다.<br>
-        3) <strong>[최종 정지 충격 3대 원인 동시 제거] <code class="inline">0.14 m/s → -0.29</code> 조기 페더링 + <code class="inline">30e--16</code> 역가압 버그 수정 + <code class="inline">stopReq=1</code> 직후 <code class="inline">0.25초</code> 유압 안정화:</strong> 실제 바퀴가 멈추는 <code class="inline">0.105 m/s (0.38 km/h)</code> 이전에 <code class="inline">-0.29 m/s²</code> 감압을 완료하고, <code class="inline">prev_accel &gt; -0.28</code>로 역가압 버그를 제거하며, 4륜 휠 정지(<code class="inline">0.28s</code>) 감지 및 <code class="inline">stopReq=1</code> 직후 <code class="inline">0.25초</code>간 유압을 고정해 2차 펄스를 없앴습니다.<br>
-        4) <strong>[초기 기어가는 증상(Creep) 재발 0% 보장] <code class="inline">1.2초</code> 안티-크립 타임아웃 가드(<code class="inline">crawl_guard</code>):</strong> 평지에서는 <code class="inline">310--3_완벽</code>처럼 <code class="inline">0.8~1.1초</code> 안에 멈추고, 만약 오르막/특수 노면에서 <code class="inline">1.0 km/h</code> 이하 주행이 <code class="inline">1.20초</code>를 넘기면 자동으로 제동력을 <code class="inline">-0.50 m/s²</code>까지 보강해 기어가는 현상을 100% 차단합니다.
-      </div>
-
-      <div class="ver-sec-title">💻 이전 버전 대비 변경된 코드 (<code class="inline">v12 → v13</code> 정확한 차이)</div>
-      <div class="diff-box">
-        <span class="diff-ctx">      if self.CP.openpilotLongitudinalControl:</span>
-        <span class="diff-ctx">        lon_ac = float(CS.cp.vl["ESP12"]["LONG_ACCEL"]) if (CS.cp is not None and "ESP12" in CS.cp.vl and "LONG_ACCEL" in CS.cp.vl["ESP12"]) else float(CS.out.aEgo)</span>
-        <span class="diff-ctx">        eff_ac = float(min(lon_ac, CS.out.aEgo + 0.03))</span>
-        <span class="diff-ctx">        if stopping:</span>
-        <span class="diff-ctx">          esp_standstill = bool(CS.cp is not None and "TCS13" in CS.cp.vl and CS.cp.vl["TCS13"]["StandStill"] == 1)</span>
-        <span class="diff-add">+         whl_standstill = bool(max(CS.out.wheelSpeeds.fl, CS.out.wheelSpeeds.fr, CS.out.wheelSpeeds.rl, CS.out.wheelSpeeds.rr) &lt; 0.03)</span>
-        <span class="diff-ctx">          raw_standstill = bool(esp_standstill or CS.out.vEgoRaw &lt; 0.05 or CS.out.vEgo &lt; 0.05)</span>
-        <span class="diff-ctx">          self.standstill_count = getattr(self, "standstill_count", 0) + 1 if raw_standstill else 0</span>
-        <span class="diff-add">+         self.whl_standstill_count = getattr(self, "whl_standstill_count", 0) + 1 if whl_standstill else 0</span>
-        <span class="diff-add">+         self.low_v_crawl_count = getattr(self, "low_v_crawl_count", 0) + 1 if (CS.out.vEgo &lt; 0.28 and not raw_standstill and not whl_standstill) else 0</span>
-        <span class="diff-del">-         real_standstill = bool(self.standstill_count &gt;= 12)</span>
-        <span class="diff-add">+         real_standstill = bool(self.standstill_count &gt;= 12 or self.whl_standstill_count &gt;= 28)</span>
-        <span class="diff-ctx">          if real_standstill or actuators.aTarget &lt;= -1.0 or (CS.out.vEgo &gt; 0.14 and eff_ac &gt; 0.04) or CS.out.aEgo &gt; 0.06:</span>
-        <span class="diff-ctx">            self.stop_req_latched = True</span>
-        <span class="diff-ctx">          if not getattr(self, "stop_req_latched", False):</span>
-        <span class="diff-add">+           self.stop_latch_frames = 0</span>
-        <span class="diff-ctx">            stopping = False</span>
-        <span class="diff-del">-           stop_feather = float(np.interp(CS.out.vEgo, [0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]))</span>
-        <span class="diff-del">-           min_decel = float(np.interp(CS.out.vEgo, [0.06, 0.12, 0.25, 0.42], [-0.04, -0.08, -0.14, -0.20]))</span>
-        <span class="diff-del">-           a_boost = float(np.interp(eff_ac - min_decel, [0.0, 0.15], [0.0, -0.10]))</span>
-        <span class="diff-del">-           target_accel = float(stop_feather + a_boost)</span>
-        <span class="diff-add">+           stop_feather = float(np.interp(CS.out.vEgo, [0.05, 0.14, 0.20, 0.28, 0.42], [-0.28, -0.29, -0.34, -0.39, -0.44]))</span>
-        <span class="diff-add">+           min_decel = float(np.interp(CS.out.vEgo, [0.06, 0.14, 0.25, 0.42], [-0.03, -0.07, -0.13, -0.18]))</span>
-        <span class="diff-add">+           a_boost = float(np.interp(eff_ac - min_decel, [0.02, 0.15], [0.0, -0.08]))</span>
-        <span class="diff-add">+           crawl_guard = float(np.clip((self.low_v_crawl_count - 120) * 0.0020, 0.0, 0.22))</span>
-        <span class="diff-add">+           target_accel = float(stop_feather + a_boost - crawl_guard)</span>
-        <span class="diff-ctx">            prev_accel = float(getattr(self, "accel_feather_last", accel))</span>
-        <span class="diff-del">-           down_step = 0.005 if ((CS.out.vEgo &gt; 0.14 and eff_ac &gt; -0.02) or prev_accel &gt; stop_feather + 0.02) else 0.0</span>
-        <span class="diff-del">-           up_step = float(np.interp(eff_ac - min_decel, [-0.06, 0.04], [0.0032, 0.0010])) if CS.out.vEgo &gt; 0.12 else 0.0030</span>
-        <span class="diff-add">+           down_step = 0.005 if ((CS.out.vEgo &gt; 0.14 and eff_ac &gt; -0.02) or prev_accel &gt; -0.28 or crawl_guard &gt; 0.0) else 0.0</span>
-        <span class="diff-add">+           up_step = float(np.interp(eff_ac - min_decel, [-0.06, 0.04], [0.0036, 0.0016])) if CS.out.vEgo &gt; 0.14 else 0.0036</span>
-        <span class="diff-ctx">            accel = float(np.clip(target_accel, prev_accel - down_step, prev_accel + up_step))</span>
-        <span class="diff-ctx">            self.accel_feather_last = float(accel)</span>
-        <span class="diff-ctx">          else:</span>
-        <span class="diff-add">+           self.stop_latch_frames = getattr(self, "stop_latch_frames", 0) + 1</span>
-        <span class="diff-ctx">            prev_accel = float(getattr(self, "accel_feather_last", accel))</span>
-        <span class="diff-del">-           accel = float(max(min(accel, -0.50), prev_accel - 0.0025)) if actuators.aTarget &gt; -1.0 else float(min(accel, -0.50))</span>
-        <span class="diff-add">+           hold_step = 0.0 if self.stop_latch_frames &lt;= 25 else 0.0018</span>
-        <span class="diff-add">+           accel = float(max(min(accel, -0.50), prev_accel - hold_step)) if actuators.aTarget &gt; -1.0 else float(min(accel, -0.50))</span>
-        <span class="diff-ctx">            self.accel_feather_last = float(accel)</span>
-        <span class="diff-ctx">        else:</span>
-        <span class="diff-ctx">          self.stop_req_latched = False</span>
-        <span class="diff-ctx">          self.standstill_count = 0</span>
-        <span class="diff-add">+         self.whl_standstill_count = 0</span>
-        <span class="diff-add">+         self.low_v_crawl_count = 0</span>
-        <span class="diff-add">+         self.stop_latch_frames = 0</span>
-        <span class="diff-ctx">          if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo &lt; 1.5 and actuators.aTarget &lt; -0.05:</span>
-        <span class="diff-del">-           if actuators.aTarget &gt; -0.80 and accel &lt; actuators.aTarget - 0.14:</span>
-        <span class="diff-del">-             blend = float(np.interp(CS.out.vEgo, [1.05, 1.50], [0.30, 0.0]))</span>
-        <span class="diff-del">-             accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.14) * blend)</span>
-        <span class="diff-del">-           creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.50, 0.92, 1.45], [-0.25, -0.22, -0.18, 0.0]))</span>
-        <span class="diff-add">+           if actuators.aTarget &gt; -0.80 and accel &lt; actuators.aTarget - 0.10:</span>
-        <span class="diff-add">+             blend = float(np.interp(CS.out.vEgo, [0.50, 1.25], [0.65, 0.0]))</span>
-        <span class="diff-add">+             accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.10) * blend)</span>
-        <span class="diff-add">+           creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.50, 0.92, 1.45], [-0.24, -0.20, -0.18, 0.0]))</span>
-        <span class="diff-ctx">            fade_by_target = float(np.interp(actuators.aTarget, [-0.20, -0.05], [1.0, 0.0]))</span>
-        <span class="diff-ctx">            fade_by_accel = float(np.interp(accel, [-0.80, -0.30], [0.25, 1.0]))</span>
-        <span class="diff-ctx">            accel = float(np.clip(accel + creep_comp * fade_by_target * fade_by_accel, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))</span>
-        <span class="diff-add">+           if CS.out.vEgo &lt; 0.95 and actuators.aTarget &gt; -0.75:</span>
-        <span class="diff-add">+             hyd_env = float(np.interp(CS.out.vEgo, [0.14, 0.25, 0.42, 0.65, 0.92], [-0.29, -0.38, -0.44, -0.52, -0.64]))</span>
-        <span class="diff-add">+             env_weight = float(np.interp(CS.out.aEgo, [-0.26, -0.12], [1.0, 0.0]) * np.interp(eff_ac, [-0.28, -0.15], [1.0, 0.0]))</span>
-        <span class="diff-add">+             accel = float(accel * (1.0 - env_weight) + max(accel, hyd_env) * env_weight)</span>
-        <span class="diff-ctx">            prev_accel = float(getattr(self, "accel_feather_last", accel))</span>
-        <span class="diff-ctx">            if CS.out.vEgo &lt; 1.00 and actuators.aTarget &gt; -0.80:</span>
-        <span class="diff-ctx">              down_lim = 0.0 if eff_ac &lt; min(actuators.aTarget - 0.04, -0.42) else 0.004</span>
-        <span class="diff-del">-             up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.05, 0.10], [0.0035, 0.0008])) if CS.out.vEgo &gt; 0.52 else 0.0040</span>
-        <span class="diff-add">+             up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.06, 0.08], [0.0038, 0.0022])) if CS.out.vEgo &gt; 0.52 else 0.0038</span>
-        <span class="diff-ctx">              accel = float(np.clip(accel, prev_accel - down_lim, prev_accel + up_lim))</span>
-        <span class="diff-ctx">          self.accel_feather_last = float(accel)</span>
-        <span class="diff-ctx">      ...</span>
-        <span class="diff-del">-     self.jerk_l = min(max(1.0, -self.jerk * 4.0), jerk_max_l)</span>
-        <span class="diff-del">-     if CS.out.vEgo &lt; 1.15:</span>
-        <span class="diff-del">-       self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.60, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.2, 0.8])))</span>
-        <span class="diff-del">-       self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.55, 0.75, 0.95, 1.15], [1.0, 1.3, 1.3, 1.0])))</span>
-        <span class="diff-add">+     decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0])) if CS.out.vEgo &gt; 1.15 else 0.0</span>
-        <span class="diff-add">+     self.jerk_l = min(max(1.0, -self.jerk * 4.0) + decel_boost, jerk_max_l)</span>
-        <span class="diff-add">+     if CS.out.vEgo &lt; 1.15:</span>
-        <span class="diff-add">+       self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.65, 0.92, 1.15], [0.7, 0.9, 1.8, 1.8, 1.4, 1.2, 0.8])))</span>
-        <span class="diff-add">+       self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.65, 0.85, 1.00, 1.15], [1.0, 1.2, 1.2, 1.0])))</span>
-      </div>
-
-      <div class="ver-sec-title">📊 실제 주행 결과 (2026-10-27 <code class="inline">00000316--9286cc5245--1--rlog.zst</code> 100Hz 분석)</div>
-      <div class="result-grid">
-        <div class="res-box good">
-          <h4>✅ 해결 및 달성된 점</h4>
-          <ul>
-            <li><strong>최종 정지 충격 및 크립 0%:</strong> <code class="inline">0.14 m/s → -0.29 m/s²</code> 조기 페더링과 <code class="inline">stopReq=1</code> 직후 <code class="inline">0.25초</code> 유압 안정화가 정확히 작동하여 최종 정지 순간 충격과 기어가는 현상이 완벽히 억제됨.</li>
-            <li><strong>중·고속 급제동 응답성 확보:</strong> <code class="inline">decel_boost</code>로 중·고속 제동 지연 및 포화 시 <code class="inline">jerk_l</code> 급감 문제 완전 해결.</li>
-          </ul>
-        </div>
-        <div class="res-box bad">
-          <h4>⚠️ 남은 한계 (<code class="inline">316--1</code> <code class="inline">t = 30.65s</code> 유압 재결합 이질감 3대 구조적 원인)</h4>
-          <ul>
-            <li><strong>① <code class="inline">up_lim</code>이 <code class="inline">hyd_env</code>를 가로막음 (핵심 버그):</strong> <code class="inline">3.6 km/h (1.00 m/s)</code> 진입 시 <code class="inline">prev_accel = -0.97 m/s²</code>였는데, <code class="inline">hyd_env (-0.61)</code>가 <code class="inline">aReq</code>를 들어 올리려 해도 바로 아래 <code class="inline">up_lim (+0.0022/frame)</code> 클램프가 이를 막아버려 <code class="inline">30.65s (3.12 km/h)</code>에도 <code class="inline">aReq = -0.90 m/s²</code>에 갇힘.</li>
-            <li><strong>② 회생 컷오프(<code class="inline">3.30 km/h</code>) 직전 선제 감압 부재:</strong> <code class="inline">hyd_env</code>가 <code class="inline">0.95 m/s (3.42 km/h)</code>에서야 켜져 회생 컷오프(<code class="inline">3.30 km/h</code>) 통과 시 <code class="inline">lonAc: -0.81 → -0.31 m/s² (+0.50 m/s²)</code> 감속 공백(<code class="inline">Drop</code>)이 발생하고, 이 구간에서 <code class="inline">down_lim = 0.004</code>가 열려 <code class="inline">aReq</code>가 <code class="inline">-0.88 → -0.90</code>으로 오히려 재하강함.</li>
-            <li><strong>③ <code class="inline">dc == 1</code> 유압 활성 상태에서 <code class="inline">jerk_l = 1.2</code> 과대:</strong> 이미 유압이 물린 상태(<code class="inline">dc=1</code>)에서도 <code class="inline">jerk_l = 1.2</code>를 유지해 <code class="inline">30.65s</code>에 ESC 유압 펌프가 <code class="inline">lonAc: -0.31 → -0.60 m/s²</code>로 재결합(<code class="inline">Re-bite</code>) 충격을 발생시킴.</li>
-          </ul>
-        </div>
-      </div>
-    </article>
-
-    <!-- [v14] -->
-    <article class="ver-card" data-ver="v14">
-      <div class="ver-header">
-        <div class="ver-title-wrap">
-          <span class="ver-tag tag-v3">✨ v14 패치 (5.2→2.0 km/h 선제 감압 + up_lim 잠금 해제 + dc=1 유압 댐핑)</span>
-          <h2 class="ver-title"><code class="inline">5.2 km/h</code> 선제 감압 엔벨로프 + <code class="inline">up_lim 0.011/frame</code> 잠금 해제 + 인계 공백 <code class="inline">down_lim=0</code> 락 + <code class="inline">dc=1</code> <code class="inline">jerk_l=0.7</code> 유압 댐핑</h2>
-        </div>
-        <span style="font-size:13px; color:var(--green); font-weight:700;">※ v15로 진화</span>
-      </div>
-
-      <div class="ver-sec-title">🎯 무엇을 바꿨나? (<code class="inline">v13 → v14</code> 4대 핵심 개선점 · 구버전~v13 고질적 유압 재결합 이질감 해결)</div>
-      <div class="one-liner-box">
-        1) <strong>[<code class="inline">5.2 km/h</code> 선제 감압(Pre-Unloading) 개시] 회생제동 컷오프(<code class="inline">3.30 km/h</code>) 이전에 <code class="inline">-0.55 m/s²</code> 도달:</strong> 기존 <code class="inline">3.4 km/h (0.95 m/s)</code>에서 시작하던 <code class="inline">hyd_env</code>와 PID 적분 블렌딩(80%)을 <code class="inline">5.2 km/h (1.45 m/s)</code>부터 시작하고, <code class="inline">accel &le; -0.52</code> 구간에서는 <code class="inline">creep_comp</code>를 <code class="inline">0.0</code>으로 완전 차단하여 인버터 회생제동이 끊기는 <code class="inline">3.30 km/h</code> 이전에 이미 <code class="inline">aReq</code>가 <code class="inline">-0.53 ~ -0.56 m/s²</code>로 부드럽게 낮아져 있도록 만듭니다 (회생 컷오프 <code class="inline">Drop</code> 절반 이하 축소).<br>
-        2) <strong>[<code class="inline">v13</code> 핵심 버그 수정] <code class="inline">hyd_env</code> 수렴 시 <code class="inline">up_lim = 0.0110/frame (+1.10 m/s³)</code> 잠금 해제:</strong> <code class="inline">prev_accel &lt; hyd_env</code>일 때 <code class="inline">up_lim</code>을 <code class="inline">0.0110/frame</code>으로 개방하여 <code class="inline">5.2 → 3.4 km/h</code> 구간에서 <code class="inline">aReq</code>가 막힘없이 <code class="inline">hyd_env</code> 궤적으로 올라오게 하고, 일단 <code class="inline">hyd_env</code>에 안착한 뒤에는 기존 <code class="inline">base_up_lim (0.0022~0.0038)</code>이 브레이크 풀림(Creep)을 엄격히 방어합니다.<br>
-        3) <strong>[인계 공백기 재하강 원천 차단] <code class="inline">in_handoff (2.0 ~ 4.1 km/h)</code> 구간 <code class="inline">down_lim = 0.0</code> 고정:</strong> 회생 토크가 빠지며 <code class="inline">eff_ac</code>가 일시적으로 <code class="inline">-0.31 m/s²</code>로 튀는 순간에도 <code class="inline">aReq</code>가 다시 아래로 내려가지 못하게 막아(<code class="inline">316--1</code> <code class="inline">30.50~30.65s</code> 재하강 제거) 2차 유압 펌프 재가압 명령 자체를 없앱니다.<br>
-        4) <strong>[<code class="inline">dc == 1</code> 조건부 <code class="inline">jerk_l = 0.7</code> 유압 댐핑 + <code class="inline">jerk_u = 1.5</code> 조기 개방] ESC 캘리퍼 재결합 쇼크 흡수:</strong> <code class="inline">TCS13.DCEnable == 1</code>(유압 제동 이미 활성) 상태로 <code class="inline">1.8 ~ 4.0 km/h</code> 인계 구간을 지날 때는 <code class="inline">jerk_l</code>을 <code class="inline">1.2 → 0.7 m/s³</code>으로 낮추고 <code class="inline">jerk_u</code>를 <code class="inline">1.5 m/s³</code>으로 넓혀 ESC 유압 펌프의 급격한 캘리퍼 재압착(<code class="inline">Re-bite</code>)을 물리적으로 완충합니다 (<code class="inline">dc == 0</code>일 때는 <code class="inline">jerk_l = 1.2</code> 유지로 크립 0% 보장).
-      </div>
-
-      <div class="ver-sec-title">💻 이전 버전 대비 변경된 코드 (<code class="inline">v13 → v14</code> 정확한 차이)</div>
-      <div class="diff-box">
-        <span class="diff-ctx">          if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo &lt; 1.5 and actuators.aTarget &lt; -0.05:</span>
-        <span class="diff-del">-           if actuators.aTarget &gt; -0.80 and accel &lt; actuators.aTarget - 0.10:</span>
-        <span class="diff-del">-             blend = float(np.interp(CS.out.vEgo, [0.50, 1.25], [0.65, 0.0]))</span>
-        <span class="diff-del">-             accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.10) * blend)</span>
-        <span class="diff-add">+           if actuators.aTarget &gt; -1.05 and accel &lt; actuators.aTarget - 0.06:</span>
-        <span class="diff-add">+             blend = float(np.interp(CS.out.vEgo, [0.50, 1.45], [0.80, 0.0]))</span>
-        <span class="diff-add">+             accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.06) * blend)</span>
-        <span class="diff-ctx">            creep_comp = float(np.interp(CS.out.vEgo, [0.14, 0.28, 0.50, 0.92, 1.45], [-0.17, -0.22, -0.22, -0.18, 0.0]))</span>
-        <span class="diff-ctx">            fade_by_target = float(np.interp(actuators.aTarget, [-0.20, -0.05], [1.0, 0.0]))</span>
-        <span class="diff-del">-           fade_by_accel = float(np.interp(accel, [-0.80, -0.30], [0.25, 1.0]))</span>
-        <span class="diff-add">+           fade_by_accel = float(np.interp(accel, [-0.52, -0.26], [0.0, 1.0]))</span>
-        <span class="diff-ctx">            accel = float(np.clip(accel + creep_comp * fade_by_target * fade_by_accel, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))</span>
-        <span class="diff-ctx">            prev_accel = float(getattr(self, "accel_feather_last", accel))</span>
-        <span class="diff-del">-           if CS.out.vEgo &lt; 0.95 and actuators.aTarget &gt; -0.75:</span>
-        <span class="diff-del">-             hyd_env = float(np.interp(CS.out.vEgo, [0.14, 0.25, 0.42, 0.65, 0.92], [-0.29, -0.38, -0.44, -0.52, -0.64]))</span>
-        <span class="diff-del">-             env_weight = float(np.interp(CS.out.aEgo, [-0.26, -0.12], [1.0, 0.0]) * np.interp(eff_ac, [-0.28, -0.15], [1.0, 0.0]))</span>
-        <span class="diff-del">-             accel = float(accel * (1.0 - env_weight) + max(accel, hyd_env) * env_weight)</span>
-        <span class="diff-del">-           if CS.out.vEgo &lt; 1.00 and actuators.aTarget &gt; -0.80:</span>
-        <span class="diff-del">-             down_lim = 0.0 if eff_ac &lt; min(actuators.aTarget - 0.04, -0.42) else 0.004</span>
-        <span class="diff-del">-             up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.06, 0.08], [0.0038, 0.0022])) if CS.out.vEgo &gt; 0.52 else 0.0038</span>
-        <span class="diff-del">-             accel = float(np.clip(accel, prev_accel - down_lim, prev_accel + up_lim))</span>
-        <span class="diff-add">+           if actuators.aTarget &gt; -1.05:</span>
-        <span class="diff-add">+             hyd_env = float(np.interp(CS.out.vEgo, [0.14, 0.25, 0.42, 0.65, 0.92, 1.15, 1.45], [-0.29, -0.37, -0.43, -0.48, -0.53, -0.58, -0.72]))</span>
-        <span class="diff-add">+             min_env_ac = -0.10 if CS.out.vEgo &gt; 0.55 else -0.15</span>
-        <span class="diff-add">+             env_weight = float(np.interp(CS.out.aEgo, [-0.24, -0.10], [1.0, 0.0]) * np.interp(eff_ac, [min_env_ac - 0.12, min_env_ac], [1.0, 0.0]))</span>
-        <span class="diff-add">+             accel = float(accel * (1.0 - env_weight) + max(accel, hyd_env) * env_weight)</span>
-        <span class="diff-add">+             in_handoff = bool(0.55 &lt; CS.out.vEgo &lt; 1.15 and CS.out.aEgo &lt; -0.14 and prev_accel &lt;= -0.44)</span>
-        <span class="diff-add">+             down_lim = 0.0 if (in_handoff or eff_ac &lt; min(actuators.aTarget - 0.04, -0.36)) else 0.004</span>
-        <span class="diff-add">+             base_up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.05, 0.12], [0.0038, 0.0022])) if CS.out.vEgo &gt; 0.52 else 0.0038</span>
-        <span class="diff-add">+             up_lim = max(base_up_lim, 0.0110) if (env_weight &gt; 0.5 and prev_accel &lt; hyd_env - 0.01) else base_up_lim</span>
-        <span class="diff-add">+             accel = float(np.clip(accel, prev_accel - down_lim, prev_accel + up_lim))</span>
-        <span class="diff-ctx">          self.accel_feather_last = float(accel)</span>
-        <span class="diff-ctx">      ...</span>
-        <span class="diff-del">-     decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0])) if CS.out.vEgo &gt; 1.15 else 0.0</span>
-        <span class="diff-add">+     decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0]) * np.interp(CS.out.vEgo, [1.10, 1.45], [0.0, 1.0]))</span>
-        <span class="diff-ctx">      self.jerk_l = min(max(1.0, -self.jerk * 4.0) + decel_boost, jerk_max_l)</span>
-        <span class="diff-del">-     if CS.out.vEgo &lt; 1.15:</span>
-        <span class="diff-del">-       self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.65, 0.92, 1.15], [0.7, 0.9, 1.8, 1.8, 1.4, 1.2, 0.8])))</span>
-        <span class="diff-del">-       self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.65, 0.85, 1.00, 1.15], [1.0, 1.2, 1.2, 1.0])))</span>
-        <span class="diff-add">+     if CS.out.vEgo &lt; 1.45:</span>
-        <span class="diff-add">+       self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.65, 1.10, 1.45], [0.7, 0.9, 1.8, 1.8, 1.5, 1.5, 0.9])))</span>
-        <span class="diff-add">+       dc_active = bool(CS.cp is not None and "TCS13" in CS.cp.vl and CS.cp.vl["TCS13"]["DCEnable"] == 1)</span>
-        <span class="diff-add">+       if dc_active and 0.50 &lt; CS.out.vEgo &lt; 1.10 and actuators.aTarget &gt; -0.95 and CS.out.aEgo &lt; -0.10:</span>
-        <span class="diff-add">+         self.jerk_l = float(np.interp(CS.out.vEgo, [0.50, 0.65, 0.95, 1.10], [1.0, 0.7, 0.7, 1.0]))</span>
-        <span class="diff-add">+       else:</span>
-        <span class="diff-add">+         self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.65, 0.85, 1.00, 1.15], [1.0, 1.2, 1.2, 1.0])))</span>
-      </div>
-
-      <div class="ver-sec-title">📊 실제 주행 결과 (2026-10-28 <code class="inline">00000319--850eb6fe1a--3--rlog.zst</code> 100Hz 분석)</div>
-      <div class="result-grid">
-        <div class="res-box good">
-          <h4>✅ 해결 및 달성된 점</h4>
-          <ul>
-            <li><strong>저속 <code class="inline">5.2 → 0 km/h</code> 유압 재결합 이질감 및 정지 충격 완벽 소멸:</strong> <code class="inline">44.0 ~ 48.2s</code> 정차 구간에서 <code class="inline">5.2 km/h</code> 선제 감압과 <code class="inline">dc=1</code> 유압 댐핑(<code class="inline">jerk_l = 0.7</code>), <code class="inline">0.14 m/s → -0.29 m/s²</code> 조기 페더링이 설계대로 작동해 저속 재결합 충격 및 정지 충격이 완벽히 사라졌습니다.</li>
-          </ul>
-        </div>
-        <div class="res-box bad">
-          <h4>⚠️ 남은 한계 (<code class="inline">319--3</code> <code class="inline">t = 36.5s ~ 37.37s</code> 중속 가속→급감속 전환 시 유압 슬랩)</h4>
-          <ul>
-            <li><strong>① <code class="inline">36.44 ~ 36.86s</code> 가속 종료 시 양(+) 토크 오버슈트:</strong> 앞차 감속으로 <code class="inline">aTarget</code>이 급하강하는데도 <code class="inline">aEgo &lt; aTarget</code>이라는 이유로 PID가 <code class="inline">aReq = +0.19 m/s²</code>, 인버터 구동 토크 <code class="inline">tqi = 56 Nm</code>를 <code class="inline">36.82s</code>까지 밀어 넣음.</li>
-            <li><strong>② <code class="inline">36.86 ~ 37.24s</code> <code class="inline">dc = 0</code> 유압 데드타임(<code class="inline">0.38s</code>) 동안 <code class="inline">aReq = -0.79 m/s²</code> 선행 폭주:</strong> 구동 직후 <code class="inline">TCS13.DCEnable = 0</code>이라 유압 제동이 아직 켜지지 않았는데 <code class="inline">aReq</code>가 <code class="inline">-0.79 m/s²</code>, <code class="inline">jerk_l = 5.0 m/s³</code>까지 미리 내려감.</li>
-            <li><strong>③ <code class="inline">37.24 ~ 37.37s</code> <code class="inline">dc: 0 → 1</code> 유압 개시 슬랩(<code class="inline">Hydraulic Slap</code>):</strong> <code class="inline">37.24s</code>에 <code class="inline">dc = 1</code>이 켜지자마자 이미 <code class="inline">-0.79 → -1.16 m/s²</code>로 내려가 있던 명령과 <code class="inline">jerk_l = 5.0</code>이 결합되어 <code class="inline">0.13초</code> 만에 <code class="inline">lonAc: -0.05 → -1.07 m/s²</code>(실제 물리 저크 <code class="inline">-7.8 m/s³</code>)로 꽂히는 2단 울컥 발생.</li>
-          </ul>
-        </div>
-      </div>
-    </article>
-
-    <!-- [v15] -->
-    <article class="ver-card v4-highlight" data-ver="v15">
-      <div class="ver-header">
-        <div class="ver-title-wrap">
-          <span class="ver-tag tag-v4">🏆 v15 패치 (가속→급감속 전환 3단계 소프트 램프인 + v14 저속 리무진 정차 · 최종 추천)</span>
-          <h2 class="ver-title">구동 토크 오버슈트 즉시 컷 + <code class="inline">dc=0</code> 유압 대기 중 <code class="inline">aReq</code> 프리차지 홀드 + <code class="inline">dc: 0→1</code> 결합 직후 <code class="inline">0.24초</code> 소프트 램프인</h2>
-        </div>
-        <span style="font-size:13px; color:var(--purple); font-weight:700;">★ 중·고속 가속→제동 전환 충격 &amp; 저속 재결합 충격 동시 완결 추천 모드</span>
-      </div>
-
-      <div class="ver-sec-title">🎯 무엇을 바꿨나? (<code class="inline">v14 → v15</code> 3대 핵심 개선점 · <code class="inline">319--3</code> <code class="inline">t = 36.5s</code> 가속→급감속 2단 울컥 완벽 해결)</div>
-      <div class="one-liner-box">
-        1) <strong>[1단계: <code class="inline">36.44 ~ 36.82s</code> 해결] 가속 종료(<code class="inline">self.jerk &lt; -0.45</code>) 시 양(+)의 구동 토크 오버슈트 즉시 차단:</strong> 플래너 가속도가 빠르게 하강할 때는 <code class="inline">aEgo &lt; aTarget</code>이라도 PID가 <code class="inline">aTarget</code> 위로 양(+)의 가속 요구(<code class="inline">aReq = +0.19 m/s²</code>)를 더 얹지 못하도록 <code class="inline">aTarget</code>으로 상한 클램핑합니다. 불필요한 인버터 추가 가속(<code class="inline">tqi = 56 Nm</code>)을 조기에 끊어 <code class="inline">aReq = 0.0 m/s²</code> 영점 통과를 <code class="inline">0.10초</code> 앞당깁니다.<br>
-        2) <strong>[2단계: <code class="inline">36.86 ~ 37.24s</code> 해결] <code class="inline">dc == 0</code> 유압 대기 구간에서 <code class="inline">aReq</code> 선행 폭주 방지 (Pre-charge Staging):</strong> 구동 토크 직후 아직 <code class="inline">TCS13.DCEnable == 0</code>(유압 비활성)인 데드타임에는 <code class="inline">aReq</code> 하강 레이트를 제한하여, <code class="inline">dc = 1</code> 유압 트리거 임계치(<code class="inline">-0.45 ~ -0.52 m/s²</code>)까지만 부드럽게 프리차지(Pre-charge)하고 <code class="inline">-0.80 m/s²</code> 이하로 미리 폭주하지 않게 잡아둡니다.<br>
-        3) <strong>[3단계: <code class="inline">37.24 ~ 37.48s</code> 해결] <code class="inline">dc: 0 → 1</code> 유압 결합 직후 <code class="inline">0.24초(24프레임)</code> 소프트 램프인 (<code class="inline">dc_engage_ramp</code>):</strong> <code class="inline">TCS13.DCEnable</code>이 <code class="inline">0 → 1</code>로 켜진 직후 <code class="inline">0.24초</code> 동안 <code class="inline">aReq</code> 하강폭(<code class="inline">0.018 → 0.032 → 0.055/frame</code>)과 <code class="inline">jerk_l</code> 상한(<code class="inline">1.8 → 5.0 m/s³</code>)을 동시에 소프트 램프인하여, 캘리퍼 유압이 <code class="inline">-7.8 m/s³</code>으로 꽂히던 현상을 매끈한 곡선으로 바꿉니다 (<code class="inline">0.24초</code> 이후에는 최대 제동력 <code class="inline">jerk_l = 5.0</code> 100% 개방).
-      </div>
-
-      <div class="ver-sec-title">💻 방법 B 구조 &amp; 이전 버전 대비 변경된 코드 (<code class="inline">creep_fix.py</code> <code class="inline">ACTIVE_VERSION = "v15"</code> + <code class="inline">carcontroller.py</code> 불변 3줄 최소 훅 · <code class="inline">v11~v15</code> 전 버전 모듈 내장)</div>
-      <div class="diff-box">
-        <span class="diff-ctx"># [파일 1] carcontroller.py — 최신 carrot-wip 포함 전 브랜치 호환 불변 3줄 최소 훅 (+3 / -2)</span>
+        <span class="diff-ctx"># [파일 1] /data/openpilot/opendbc_repo/opendbc/car/hyundai/carcontroller.py (불변 3줄 최소 훅)</span>
         <span class="diff-add">+from opendbc.car.hyundai import creep_fix</span>
         <span class="diff-add">+      accel, stopping = creep_fix.apply_accel(self, CS, accel, stopping, actuators)</span>
-        <span class="diff-del">-        self.cb_upper = np.clip(0.9 + accel * 0.2, 0, 1.2)</span>
-        <span class="diff-del">-        self.cb_lower = np.clip(0.8 + accel * 0.2, 0, 1.2)</span>
         <span class="diff-add">+        creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)</span>
-        <span class="diff-ctx" style="margin-top:8px;"># [파일 2] creep_fix.py — v11~v15 로직 통합 모듈 (아래는 v14 → v15 핵심 차이)</span>
-        <span class="diff-ctx">      if self.CP.openpilotLongitudinalControl:</span>
-        <span class="diff-ctx">        lon_ac = float(CS.cp.vl["ESP12"]["LONG_ACCEL"]) if (CS.cp is not None and "ESP12" in CS.cp.vl and "LONG_ACCEL" in CS.cp.vl["ESP12"]) else float(CS.out.aEgo)</span>
-        <span class="diff-ctx">        eff_ac = float(min(lon_ac, CS.out.aEgo + 0.03))</span>
-        <span class="diff-add">+       dc_active = bool(CS.cp is not None and "TCS13" in CS.cp.vl and CS.cp.vl["TCS13"]["DCEnable"] == 1)</span>
-        <span class="diff-add">+       tqi_scc = float(CS.cp.vl["TCS13"]["TQI_SCC"]) if (CS.cp is not None and "TCS13" in CS.cp.vl and "TQI_SCC" in CS.cp.vl["TCS13"]) else 0.0</span>
-        <span class="diff-add">+       if dc_active:</span>
-        <span class="diff-add">+         self.dc_engage_frames = min(getattr(self, "dc_engage_frames", 100) + 1, 100)</span>
-        <span class="diff-add">+       else:</span>
-        <span class="diff-add">+         self.dc_engage_frames = 0 if (tqi_scc &gt; 0.5 or CS.out.aEgo &gt; -0.15 or lon_ac &gt; -0.15) else 14</span>
-        <span class="diff-add">+       self.hyundai_jerk.dc_engage_frames = self.dc_engage_frames</span>
-        <span class="diff-ctx">        if stopping:</span>
-        <span class="diff-ctx">          ... (v14 저속 리무진 정차 로직 100% 동일 유지) ...</span>
-        <span class="diff-ctx">        else:</span>
-        <span class="diff-ctx">          ...</span>
-        <span class="diff-add">+         if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo &gt; 1.15:</span>
-        <span class="diff-add">+           prev_accel = float(getattr(self, "accel_feather_last", accel))</span>
-        <span class="diff-add">+           a_jerk = (actuators.aTarget - getattr(self, "prev_a_target", actuators.aTarget)) * 100.0</span>
-        <span class="diff-add">+           self.prev_a_target = float(actuators.aTarget)</span>
-        <span class="diff-add">+           if actuators.aTarget &gt; -0.15 and a_jerk &lt; -0.45 and accel &gt; actuators.aTarget:</span>
-        <span class="diff-add">+             trim = float(np.interp(a_jerk, [-1.50, -0.45], [0.85, 0.0]))</span>
-        <span class="diff-add">+             accel = float(accel * (1.0 - trim) + actuators.aTarget * trim)</span>
-        <span class="diff-add">+           if accel &lt; -0.02 and self.dc_engage_frames &lt; 28:</span>
-        <span class="diff-add">+             if not dc_active:</span>
-        <span class="diff-add">+               down_rate = 0.020 if prev_accel &gt; -0.44 else 0.0045</span>
-        <span class="diff-add">+               stage_floor = float(max(actuators.aTarget, -0.58))</span>
-        <span class="diff-add">+               accel = float(max(accel, prev_accel - down_rate, stage_floor))</span>
-        <span class="diff-add">+             else:</span>
-        <span class="diff-add">+               down_rate = float(np.interp(self.dc_engage_frames, [1, 10, 24], [0.018, 0.032, 0.055]))</span>
-        <span class="diff-add">+               accel = float(max(accel, prev_accel - down_rate))</span>
-        <span class="diff-ctx">          if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo &lt; 1.5 and actuators.aTarget &lt; -0.05:</span>
-        <span class="diff-ctx">            ... (v14 5.2km/h 선제 감압 및 재결합 억제 로직 동일) ...</span>
-        <span class="diff-ctx">      ...</span>
-        <span class="diff-ctx">      decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0]) * np.interp(CS.out.vEgo, [1.10, 1.45], [0.0, 1.0]))</span>
-        <span class="diff-ctx">      self.jerk_l = min(max(1.0, -self.jerk * 4.0) + decel_boost, jerk_max_l)</span>
-        <span class="diff-add">+     dc_active = bool(CS.cp is not None and "TCS13" in CS.cp.vl and CS.cp.vl["TCS13"]["DCEnable"] == 1)</span>
-        <span class="diff-add">+     dc_frames = getattr(self, "dc_engage_frames", 100)</span>
-        <span class="diff-add">+     if CS.out.vEgo &gt; 1.15 and accel &lt; -0.05 and dc_frames &lt; 28:</span>
-        <span class="diff-add">+       dc_jerk_cap = 1.5 if not dc_active else float(np.interp(dc_frames, [1, 8, 18, 26], [1.8, 2.4, 3.6, 5.0]))</span>
-        <span class="diff-add">+       self.jerk_l = min(self.jerk_l, dc_jerk_cap)</span>
+        <span class="diff-ctx" style="margin-top:8px;"># [파일 2] creep_fix.py — v11 보존 + 신규 v12 통합 모듈</span>
+        <span class="diff-add">+ is_launching = (actuators.aTarget &gt;= -0.02) or (tqi_scc &gt;= 6.5) or (accel &gt;= -0.02) or (CS.out.aEgo &gt; 0.20)</span>
+        <span class="diff-add">+ accel_cond = (not is_launching) and (0.06 &lt; CS.out.aEgo &lt;= 0.20 or (CS.out.vEgo &gt; 0.14 and 0.04 &lt; eff_ac &lt;= 0.20))</span>
+        <span class="diff-add">+ down_cond = (eff_ac &gt; min_decel + 0.02) or (CS.out.aEgo &gt; min_decel + 0.04) or (prev_accel &gt; stop_feather + 0.02)</span>
+        <span class="diff-add">+ creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.45, 0.90, 1.45], [-0.22, -0.20, -0.15, 0.0]))</span>
+        <span class="diff-add">+ ju = ([0.05, 0.08, 0.14, 0.38, 0.65, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.1, 0.8])</span>
+        <span class="diff-add">+ jl = ([0.55, 0.72, 0.95, 1.15], [1.0, 1.25, 1.25, 1.0])</span>
+        <span class="diff-add">+ hj.cb_upper = 0.0; hj.cb_lower = 0.0  # 전 속도 감속 지연 제거 유지</span>
+      </div>
+
+      <div class="ver-sec-title">📊 시뮬레이션 &amp; 실차 19건 리플레이 검증 결과 (<code class="inline">v11 → v12</code>)</div>
+      <div class="result-grid">
+        <div class="res-box good">
+          <h4>✅ 개선 확인</h4>
+          <ul>
+            <li><strong>재출발 <code class="inline">StopReq=1</code> 오점등 (<code class="inline">3ec--8/9/11</code>):</strong> 3건 → <strong>0건</strong> (10ms 절벽 <code class="inline">-0.35 → -0.025 이내</code>)</li>
+            <li><strong>경계 점프 해소:</strong> <code class="inline">aTarget -0.75→-0.81</code> (<code class="inline">-0.8695 → -0.0467</code>), <code class="inline">vEgo 0.96→0.94</code> (<code class="inline">+0.3879 → +0.0165</code>)</li>
+            <li><strong><code class="inline">a_boost</code> 동결 해소:</strong> <code class="inline">v=0.11</code> 내리막 (<code class="inline">-0.2900 → -0.4480</code>), <code class="inline">v=0.40</code> (<code class="inline">-0.5200 → -0.6700</code>)</li>
+            <li><strong><code class="inline">creep_comp</code> 과보정 완화:</strong> 19건 리플레이 <code class="inline">1,076 → 634</code> 프레임 (<strong>-41%</strong>)</li>
+          </ul>
+        </div>
+        <div class="res-box bad">
+          <h4>ℹ️ 참고 (기기 설정)</h4>
+          <ul>
+            <li>실차 기기(<code class="inline">192.168.1.124</code>)에서 확인된 <code class="inline">VEgoStopping = 10</code> 환경에서도 위 버그가 완화되도록 설계했습니다.</li>
+            <li><code class="inline">v11/v12</code> 원래 권장 기준은 <code class="inline">VEgoStopping = 15</code>이므로, 실주행 비교 시 함께 확인해 주세요.</li>
+          </ul>
+        </div>
       </div>
 
       <div style="margin-top: 18px; text-align: right;">
-        <button type="button" class="nav-link active" onclick="switchPage('guide')">⚡ 방법 B (v15~v11) 패치 복붙 명령어 페이지로 이동 →</button>
+        <button type="button" class="nav-link active" onclick="switchPage('guide')">⚡ 방법 B (v12/v11) 패치 복붙 명령어 페이지로 이동 →</button>
       </div>
     </article>
 
     </div>
 
     <footer>
-      CarrotPilot Longitudinal ComfortBand · Method B (creep_fix.py + 3-line hook) · 100Hz True Limo Stop Patch Guide (v15 / v14 / v13 / v12 / v11)
+      CarrotPilot Longitudinal ComfortBand · Method B (creep_fix.py + 3-line hook) · 100Hz True Limo Stop Patch Guide (v12 / v11)
     </footer>
   </div>
 
@@ -2136,10 +1757,10 @@
     const CMD_ALL_TPL = "if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi && python3 /data/op_can_creepfix/install.py __VER__";
     const CMD_STEP2_TPL = "python3 /data/op_can_creepfix/install.py __VER__ --no-reset";
     const HOOK_DIFF_HTML = "          <span class=\"diff-ctx\"># [파일 1] /data/openpilot/opendbc_repo/opendbc/car/hyundai/carcontroller.py (불변 3줄 최소 훅)</span>\n          <span class=\"diff-ctx\">from opendbc.car.hyundai import hyundaicanfd, hyundaican</span>\n          <span class=\"diff-add\">+from opendbc.car.hyundai import creep_fix</span>\n          <span class=\"diff-ctx\" style=\"margin-top:8px;\">      casper_ev = self.CP.carFingerprint == CAR.HYUNDAI_CASPER_EV</span>\n          <span class=\"diff-add\">+      accel, stopping = creep_fix.apply_accel(self, CS, accel, stopping, actuators)  # 100Hz 루프 유지 필수</span>\n          <span class=\"diff-ctx\">      if self.frame % 2 == 0 and self.CP.openpilotLongitudinalControl and self.pedal_interceptor is None:</span>\n          <span class=\"diff-ctx\" style=\"margin-top:8px;\">      # HyundaiJerk.make_jerk() 구형 CAN else 분기 (50Hz)</span>\n          <span class=\"diff-ctx\">        self.jerk_u = min(max(self.jerk_u_min, self.jerk * 2.0), jerk_max_u)</span>\n          <span class=\"diff-ctx\">        self.jerk_l = min(max(1.0, -self.jerk * 4.0), jerk_max_l)</span>\n          <span class=\"diff-del\">-       self.cb_upper = np.clip(0.9 + accel * 0.2, 0, 1.2)</span>\n          <span class=\"diff-del\">-       self.cb_lower = np.clip(0.8 + accel * 0.2, 0, 1.2)</span>\n          <span class=\"diff-add\">+       creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)</span>";
-    const MODES = {"1": {"ver": "v15", "label": "v15 가속→급감속 3단계 소프트 램프인 + v14 저속 리무진 정차 완성본", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v15\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v15\"  # dc_ramp=True (가속→제동 3단계 램프인) + v14 저속 리무진 정차</span>\n          <span class=\"diff-add\">+ - [1단계 36.5s] a_jerk &lt; -0.45 일 때 양(+) 구동 토크 오버슈트 즉시 컷 (trim 최대 85%)</span>\n          <span class=\"diff-add\">+ - [2단계 유압대기] dc_engage_frames &lt; 28 &amp; dc=0 일 때 stage_floor=max(aTarget,-0.58) 프리차지 홀드</span>\n          <span class=\"diff-add\">+ - [3단계 유압결합] dc=1 직후 0.24초 down_rate(0.018→0.055) + dc_jerk_cap(1.8→5.0) 소프트 램프인</span>\n          <span class=\"diff-add\">+ - [저속 5.2→0km/h] v14 5.2km/h 선제 감압 + up_lim 잠금해제(0.0110) + dc=1 댐핑(jL=0.7) + 0.14m/s 조기 페더링</span>"}, "2": {"ver": "v14", "label": "v14 5.2~2.0km/h 선제 감압 + 유압 재결합 이질감 원천 억제 완성본", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v14\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v14\"  # dc_ramp=False + 저속 5.2~0km/h 선제 감압 &amp; 유압 재결합 억제 완성본</span>\n          <span class=\"diff-add\">+ - hyd_env = interp(vEgo, [0.14, 0.25, 0.42, 0.65, 0.92, 1.15, 1.45], [-0.29..-0.72])</span>\n          <span class=\"diff-add\">+ - hyd_env 수렴 시 up_lim = 0.0110/frame 개방 + in_handoff(0.55~1.15m/s) down_lim = 0.0 락</span>\n          <span class=\"diff-add\">+ - dc=1 &amp; 0.50~1.10m/s 구간 jerk_l = interp(..., 0.7) 유압 댐핑 + 0.14m/s 조기 페더링 + 0.25s 안정화 홀드</span>"}, "3": {"ver": "v13", "label": "v13 310--3 골든 엔벨로프 + 급제동 보호 + 조기 페더링(구)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v13\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v13\"  # 310--3 골든 엔벨로프 + 중·고속 decel_boost + 조기 페더링</span>\n          <span class=\"diff-add\">+ - vEgo &gt; 1.15 에서 -accel 비례 decel_boost(0.0~4.0) → aTarget=-4.0 포화 시 jL=5.0 유지</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 0.95 hyd_env=[-0.29..-0.64] + stop_feather=[0.05..0.42]→[-0.28..-0.44] + stop_latch_frames≤25 홀드</span>"}, "4": {"ver": "v12", "label": "v12 양방향 레이트 제어(구)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12\"  # 양방향 레이트 제어(down_lim=0.004, up_lim=0.0008~0.0035) + 7점 jerk</span>\n          <span class=\"diff-add\">+ - creep_comp=[0.22..1.45]→[-0.25..0.0], blend=[1.05,1.50]→[0.30,0.0]</span>\n          <span class=\"diff-add\">+ - standstill_count ≥ 12 디바운스 + 1.15m/s 미만 jerk_u=1.6 / jerk_l=1.3 보강</span>"}, "5": {"ver": "v11", "label": "v11 정지충격 100% 소멸(구)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v11\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v11\"  # 정지충격 100% 소멸 + 소프트 홀드(-0.0025/frame)</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 1.05 PID 블렌드(55%) + creep_comp([-0.26,-0.22,-0.08,0.0]) + 감속 래칫(max(accel,prev_accel))</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 0.65 5점 jerk_u 프로파일([0.05..0.65]→[0.7..1.8..0.8]) + cb_upper=cb_lower=0.0</span>"}};
+    const MODES = {"1": {"ver": "v12", "label": "v12 v11 실차 19건 개선 완성본", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12\"  # v11 기준선 + 실차 19건/재출발 3건 진단 개선 (전 속도 ComfortBand=0.0 유지)</span>\n          <span class=\"diff-add\">+ - [재출발 가드] is_launching + accel_latch_count &gt;= 12 + pid 복귀 슬루(-0.025/frame)</span>\n          <span class=\"diff-add\">+ - [동결·과보정] eff_ac(+0.03) + down_cond 정합화 + fade_by_target([-0.30, -0.05])</span>\n          <span class=\"diff-add\">+ - [전환 연속화] blend([1.05,1.50]) + creep_comp([-0.22,-0.20,-0.15,0.0]) + 연속 레이트 리미터</span>\n          <span class=\"diff-add\">+ - [7점 jerk] vEgo &lt; 1.15m/s jerk_u(0.7→1.6→0.8) + jerk_l(1.25) 보조 · cb_upper=cb_lower=0.0</span>"}, "2": {"ver": "v11", "label": "v11 정지충격 100% 소멸 (기존 보존)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v11\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v11\"  # 기존 정지충격 100% 소멸 기준선 보존 + 소프트 홀드(-0.0025/frame)</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 1.05 PID 블렌드(55%) + creep_comp([-0.26,-0.22,-0.08,0.0]) + 감속 래칫(max(accel,prev_accel))</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 0.65 5점 jerk_u 프로파일([0.05..0.65]→[0.7..1.8..0.8]) + cb_upper=cb_lower=0.0</span>"}};
 
     function selectMode(modeIdx) {
-      [1, 2, 3, 4, 5].forEach(i => {
+      [1, 2].forEach(i => {
         const el = document.getElementById(`btn-mode-${i}`);
         if (el) el.classList.toggle('active', i === modeIdx);
       });

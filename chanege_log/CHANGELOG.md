@@ -1,22 +1,22 @@
-# 🥕 구형 CAN(니로 EV) 감속 지연 & 정차 크립 패치 버전별 정리 (순정 → v1 → v2 → v3 → v4 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15)
+# 🥕 구형 CAN(니로 EV) 감속 지연 & 정차 크립 패치 버전별 정리 (순정 → v1 → v2 → v3 → v4 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12)
 
-> **차량 및 고정 설정**
+> **차량 및 설정**
 > - **차량**: 기아 니로 EV 2022 (구형 CAN, Camera SCC 배선 개조, openpilot 롱컨)
-> - **고정값**: `VEgoStopping = 15` (정체 구간 울컥거림 방지용 고정), `StoppingAccel = -50` (`-0.50 m/s²`)
-> - **수정 파일 (방법 B)**: `/data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py` (v11~v15 통합 모듈) + `carcontroller.py` (불변 3줄 최소 훅)
+> - **권장 설정**: `VEgoStopping = 15` (기존 기기 `10`에서도 `a_boost` 동결/과보정 완화 동작), `StoppingAccel = -50` (`-0.50 m/s²`)
+> - **수정 파일 (방법 B)**: `/data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py` (`v11~v12` 통합 모듈) + `carcontroller.py` (불변 3줄 최소 훅)
 
 ---
 
-## 🚦 1. 속도 구간별 버전 진화 과정 (한눈에 보기: 순정 → v15)
+## 🚦 1. 속도 구간별 버전 진화 과정 (한눈에 보기: 순정 → v12)
 
 감속 시작(`60 km/h`)부터 완전 정지(`0 km/h`)까지 각 버전에서 차량이 실제로 어떻게 움직였는지 비교한 표입니다.
 
-| 속도 구간 | 순정 | v1~v2 | v3 (칼정차) | v5~v10 | v11 | v12 | v13 | v14 | **🏆 v15 (최종 완성본)** |
-| :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **중·고속**<br>`60 → 18 km/h` | ❌ **2~5초간 밀림**<br>(`ComfortBand=0.7`) | ✅ **v2부터 즉시 개입**<br>(전 속도 `Band=0`) | ✅ **즉시 개입**<br>(전 속도 `Band=0`) | ✅ **즉시 개입**<br>(전 속도 `Band=0`) | ✅ **즉시 개입**<br>(전 속도 `Band=0`) | ⚠️ **급제동 `jL` 붕괴**<br>(`-4.0` 포화 시 `jL=1.0`) | ✅ **급제동 완벽 보호**<br>(`decel_boost` `jL=5.0`) | ⚠️ **`36.5s` 구동→제동 스냅**<br>(`+0.33` 오버슈트 후 `dc=1` `jL=5` 급제동) | 🏆 **구동→제동 소프트 브릿지**<br>(오버슈트 감쇄 + `dc=0→1` `jL` 램프인) |
-| **중·저속**<br>`18 → 6 km/h` | ❌ **뒤늦게 급꺾임**<br>(밀린 만큼 급감속) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | ✅ **즉각 응답 + 매끈 감속**<br>(초기 `dc=1` 지연 제거) | ✅ **연속 감속 완벽**<br>(중속→저속 매끈 연결) | 🏆 **구동→제동 & 연속감속 완벽**<br>(`vEgo>=1.5` 전환 완충 + 연속 감속) |
-| **저속 크립 구간**<br>`6 → 1.0 km/h` | ❌ **3~4초 기어감**<br>(브레이크 미작동) | ⚠️ **v2: 서지만 떨림**<br>(경계 진동 37회) | ✅ **무진동 통과**<br>(크립 없이 즉시 감속) | ⚠️ **v10: `3→2km/h` 충격**<br>(회생종료 시 유압 재클램프) | ⚠️ **`20.24s` 풀림·재잡힘**<br>(`3.2→1.6km/h` 유압 공백) | ⚠️ **`310--3` 완벽 / 편차**<br>(`up_lim` 과억제 재결합 잔존) | ⚠️ **`30.65s` 재결합 잔존**<br>(`up_lim`이 `hyd_env` 차단) | ✅ **재결합 충격 0% 검증!**<br>(`319--3` `44.0s` `-0.52` `jL=0.7` 무충격) | 🏆 **재결합 충격 0% 완벽 유지**<br>(`5.2kph` 감압 + `up_lim` 해방 + `dc=1 jL=0.7`) |
-| **정차 직전 끝단**<br>`1.0 → 0 km/h` | ❌ **막판에 '턱' 멈춤**<br>(기어가다 급정지) | ⚠️ **v2: 풀려 재밀림**<br>(`0.4→0.8 km/h`) | ✅ **재밀림 0회 칼정차**<br>(ESC 클램프 충격 남음) | ✅ **v10: 8/11 무반동**<br>(3/11 조기 `StandStill`) | ✅ **정지충격 0 (4/4회)**<br>(`0.12s` 디바운스 + 함정제거) | ⚠️ **정지충격 빈도 증가**<br>(`0.105m/s` 감압지연·2차펄스) | ✅ **무충격 정차 달성**<br>(`ΔpitchR = 0.15 deg/s`) | ✅ **무충격·무크립 실증!**<br>(`319--3` `48.02s` 리무진 정차) | 🏆 **무충격·무크립 완성 유지**<br>(`0.14m/s -0.29` + `0.25s` 홀드고정 + `1.2s` 크립가드) |
+| 속도 구간 | 순정 | v1~v2 | v3 (칼정차) | v5~v10 | v11 (보존) | **🏆 v12 (최종 완성본)** |
+| :---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| **중·고속**<br>`60 → 18 km/h` | ❌ **2~5초간 밀림**<br>(`ComfortBand=0.7`) | ✅ **v2부터 즉시 개입**<br>(전 속도 `Band=0`) | ✅ **즉시 개입**<br>(전 속도 `Band=0`) | ✅ **즉시 개입**<br>(전 속도 `Band=0`) | ✅ **즉시 개입**<br>(전 속도 `Band=0`) | 🏆 **즉시 개입 유지**<br>(전 속도 `Band=0.0` 보존) |
+| **중·저속**<br>`18 → 6 km/h` | ❌ **뒤늦게 급꺾임**<br>(밀린 만큼 급감속) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | ✅ **매끈한 단일 곡선**<br>(목표 1:1 추종) | 🏆 **매끈한 단일 곡선**<br>(목표 1:1 추종 + `DCEnable` 지연 0) |
+| **저속 크립 구간**<br>`6 → 1.0 km/h` | ❌ **3~4초 기어감**<br>(브레이크 미작동) | ⚠️ **v2: 서지만 떨림**<br>(경계 진동 37회) | ✅ **무진동 통과**<br>(크립 없이 즉시 감속) | ⚠️ **v10: `3→2km/h` 충격**<br>(회생종료 시 유압 재클램프) | ⚠️ **14/19건 풀림·출렁임**<br>(`3.3→2.2km/h`, 과보정 18/19건) | 🏆 **전환 연속화 + 과보정 완화**<br>(선제 블렌드 + `-0.15` 안착 + 7점 `jU`/`jL`) |
+| **정차·재출발 끝단**<br>`1.0 → 0 km/h` | ❌ **막판에 '턱' 멈춤**<br>(기어가다 급정지) | ⚠️ **v2: 풀려 재밀림**<br>(`0.4→0.8 km/h`) | ✅ **재밀림 0회 칼정차**<br>(ESC 클램프 충격 남음) | ✅ **v10: 8/11 무반동**<br>(3/11 조기 `StandStill`) | ⚠️ **정지충격 0 (중앙 `0.21°/s`)**<br>(재출발 `SR` 오점등 3건 · `a_boost` 동결 8/19건) | 🏆 **`v11` 무충격 정차 + 버그 수정**<br>(재출발 오점등 `0건` · `a_boost` 동결 해제) |
 
 ---
 
@@ -639,369 +639,35 @@ self.cb_lower = 0.0
 
 ---
 
-## 🎯 [v12] `3.3 → 1.6 km/h` 브레이크 풀림 후 재잡힘(Release & Re-Grab) 완전 제거 + `v11` 무충격 정차 유지 (최종 완성)
+## 🏆 [v12] `v11` 실차 19건 진단 기반 개선 완성본 (재출발 `StopReq` 오점등 · `a_boost` 동결 · `3.3→2.2 km/h` 출렁임 개선)
 
-### 🎯 무엇을 바꿨나? (`v11 → v12` 핵심 수정 4가지)
-1. **회생제동 컷오프(`3.3 km/h = 0.92 m/s`) 이전 `creep_comp(-0.18)` 선제 안착 & PID 적분 완화 구간 상향 (`1.50 → 1.05 m/s`)**:
-   - 회생제동이 꺼지는 `1.05 → 0.50 m/s` 구간에서 `aReq`를 위로 들어 올려 제동 공백을 유발하던 `PID Blend`를 **`1.50 → 1.05 m/s`(`5.4 → 3.8 km/h`) 구간에서 미리 완료(`blend = 0.30` 고정)** 시켜, `3.8 km/h` 이하 전환 구간에서 `blend` 변화율로 인한 브레이크 풀림(`daReq/dt > 0`)을 원천 제거했습니다.
-   - `creep_comp`를 **`[0.22, 0.50, 0.92, 1.45] → [-0.25, -0.22, -0.18, 0.0]`** 으로 재설계하여, 회생제동이 종료되는 `0.92 m/s`(`3.31 km/h`) 시점에 이미 `-0.18 m/s²`가 받쳐주도록 하고 `0.92 → 0.50 m/s`(`3.3 → 1.8 km/h`) 구간에서는 `-0.18 → -0.22`로 평탄하게 유지해 뒤늦은 급강하를 막았습니다.
-2. **회생→유압 전환 구간(`3.6 → 1.9 km/h`) 양방향 레이트 제어 (`up_lim` & `down_lim`) — 풀림(Release Hole)과 재클램프 동시 차단**:
-   - `eff_ac = float(min(lon_ac, CS.out.aEgo + 0.03))`으로 실제 감속도 왜곡(`+0.10` 오프셋)을 바로잡았습니다.
-   - `0.52 < vEgo < 1.00 m/s`(`1.9 ~ 3.6 km/h`) 구간에서 회생제동 종료로 실제 감속도(`eff_ac`)가 목표(`aTarget`)보다 약해질 때(`eff_ac > aTarget`), **`aReq` 상승 속도(`up_lim`)를 `+0.0035 → +0.0008/frame`(`+0.08 m/s³`)으로 자동 제한**하여 `20.24s`처럼 브레이크가 풀리는 현상을 꽉 잡아줍니다.
-   - 반대로 하강 속도(`down_lim`)는 이미 실제 감속도가 충분히 강할 때(`eff_ac < min(aTarget - 0.04, -0.42)`)만 `0.0`으로 막고, 제동력이 부족할 때는 `-0.004/frame` 추종을 허용해 일방적 상승 래칫 부작용을 없앴습니다.
-3. **`HyundaiJerk.make_jerk` — `1.15 m/s`(`4.1 km/h`) 조기 연속 `jerk_u` 7점 프로파일 + 전환 구간 `jerk_l = 1.3` 인계 부스트**:
-   - `0.65 m/s`(`2.34 km/h`) 절벽을 없애고 `vEgo < 1.15 m/s`부터 `jerk_u = [0.05, 0.08, 0.14, 0.38, 0.60, 0.92, 1.15] → [0.7, 0.9, 1.6, 1.6, 1.3, 1.2, 0.8]` 및 `jerk_l = [0.55, 0.75, 0.95, 1.15] → [1.0, 1.3, 1.3, 1.0]`을 적용했습니다.
-   - 회생제동이 꺼지는 `3.3 → 2.2 km/h`에서 `jU = 1.2 ~ 1.3`, `jL = 1.3`이 즉시 유압을 인계받아 무제동 활주(`30a--48`)를 막고, `2.34 km/h`에서 뒤늦게 `jU`가 튀어 오르며 재가압하던 현상을 제거했습니다.
-4. **`stopping` 진입 초기(`1.8 → 1.0 km/h`) 감압 동결 해제 (`min_decel` `-0.30 → -0.20`, `a_boost` `-0.18 → -0.10`, 최소 `up_step = 0.0010` 보장)**:
-   - `stopping` 진입 직후 `up_step = 0.0`으로 브레이크가 얼어붙어 `1.6 km/h`에서 다시 콱 잡히던 `30a--14`(`20.95s`) 현상을 해소하고, 마지막 `0.5 → 0.0 km/h`는 `v11`의 무충격 정차 설정을 그대로 유지합니다.
+### 🎯 무엇을 바꿨나? (`v11 → v12` · 원래 3대 목표 100% 보존)
+- 기존 `v13 ~ v15`를 제거하고, `192.168.1.124` 실주행 로그(`000003ec ~ 000003f2`, 순수 자율 정차 **19건** + 재출발 오점등 **3건**) 분석 결과를 `v11` 기준선에 직접 반영해 새로 구성했습니다.
+- **보존**: ① 전 속도 `cb_upper = cb_lower = 0.0` (감속 초반 밀림 제거), ② 저속 `creep_comp` 크립 상쇄, ③ `v11` `0 km/h` 무충격 정차(`StandStill` `12프레임` 디바운스 + `stop_feather -0.28` + `-0.0025/frame` 소프트 홀드).
+1. **재출발 중 `StopReq=1` 오점등(`3ec--8/9/11`, 3건) 및 직후 10ms `-0.30 ~ -0.35` 절벽 낙하 차단**:
+   - `is_launching = (aTarget >= -0.02) or (tqi_scc >= 6.5) or (accel >= -0.02) or (aEgo > 0.20)` 가드 + `accel_latch_count >= 12` 디바운스 + `stopping`/`pid` 복귀 슬루(`-0.025/frame`) + `LongCtrlState.off` 초기화.
+2. **`stopping` 내 `a_boost` 동결(`8/19건`) 및 `creep_comp` 과보정(`18/19건`) 완화**:
+   - `eff_ac = min(lon_ac, CS.out.aEgo + 0.03)` + `down_cond = (eff_ac > min_decel + 0.02) or (CS.out.aEgo > min_decel + 0.04) or (prev_accel > stop_feather + 0.02)`.
+   - `fade_by_target`을 `[-0.30, -0.05]`로 완화해 약한 감속에서의 이중 감속 방지.
+3. **`3.3 → 2.2 km/h` 전환 연속화 및 하드 래치/계단 제거**:
+   - PID 블렌드를 `1.50 → 1.05 m/s`(`0.0 → 0.35`, `0.50~1.05` 평탄)로 앞당기고 `t_fade = interp(aTarget, [-1.05, -0.80], [0.0, 1.0])` 적용.
+   - `creep_comp`: `[0.22, 0.45, 0.90, 1.45] → [-0.22, -0.20, -0.15, 0.0]`.
+   - `eff_ac < -0.18` 하드 `max(accel, prev_accel)` 제거 → `w = interp(vEgo, [0.95, 1.15], [1.0, 0.0]) * t_fade` 연속 양방향 레이트 리미터(`up_step: 0.0012~0.0045`, `down_step: 0.0045/0.0120`).
+   - `apply_jerk`: `vEgo < 1.15 m/s` 7점 연속 `jerk_u`(`[0.7, 0.9, 1.6, 1.6, 1.3, 1.1, 0.8]`) + `jerk_l` 보조(`0.72~0.95 m/s`에서 `1.25`).
+4. **방어 코드 보강**: `ESP12.LONG_ACCEL`, `TCS13.StandStill`, `TCS13.TQI_SCC` 키 존재 검사 및 미사용 `DCEnable` 조회 제거.
 
-### 💻 v12 코드 (`v11 → v12` 차이 비교)
-```diff
-       casper_ev = self.CP.carFingerprint == CAR.HYUNDAI_CASPER_EV
-       if self.CP.openpilotLongitudinalControl:
-         lon_ac = float(CS.cp.vl["ESP12"]["LONG_ACCEL"]) if (CS.cp is not None and "ESP12" in CS.cp.vl and "LONG_ACCEL" in CS.cp.vl["ESP12"]) else float(CS.out.aEgo)
--        eff_ac = float(min(lon_ac, CS.out.aEgo + 0.10))
-+        eff_ac = float(min(lon_ac, CS.out.aEgo + 0.03))
-         if stopping:
-           esp_standstill = bool(CS.cp is not None and "TCS13" in CS.cp.vl and CS.cp.vl["TCS13"]["StandStill"] == 1)
-           raw_standstill = bool(esp_standstill or CS.out.vEgoRaw < 0.05 or CS.out.vEgo < 0.05)
-           self.standstill_count = getattr(self, "standstill_count", 0) + 1 if raw_standstill else 0
-           real_standstill = bool(self.standstill_count >= 12)
-           if real_standstill or actuators.aTarget <= -1.0 or (CS.out.vEgo > 0.14 and eff_ac > 0.04) or CS.out.aEgo > 0.06:
-             self.stop_req_latched = True
-           if not getattr(self, "stop_req_latched", False):
-             stopping = False
-             stop_feather = float(np.interp(CS.out.vEgo, [0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]))
--            min_decel = float(np.interp(CS.out.vEgo, [0.06, 0.12, 0.25, 0.40], [-0.04, -0.09, -0.20, -0.30]))
--            a_boost = float(np.interp(eff_ac - min_decel, [0.0, 0.15], [0.0, -0.18]))
-+            min_decel = float(np.interp(CS.out.vEgo, [0.06, 0.12, 0.25, 0.42], [-0.04, -0.08, -0.14, -0.20]))
-+            a_boost = float(np.interp(eff_ac - min_decel, [0.0, 0.15], [0.0, -0.10]))
-             target_accel = float(stop_feather + a_boost)
-             prev_accel = float(getattr(self, "accel_feather_last", accel))
-             down_step = 0.005 if ((CS.out.vEgo > 0.14 and eff_ac > -0.02) or prev_accel > stop_feather + 0.02) else 0.0
--            up_step = float(np.interp(eff_ac - min_decel, [-0.08, 0.02], [0.0032, 0.0])) if CS.out.vEgo > 0.12 else 0.0030
-+            up_step = float(np.interp(eff_ac - min_decel, [-0.06, 0.04], [0.0032, 0.0010])) if CS.out.vEgo > 0.12 else 0.0030
-             accel = float(np.clip(target_accel, prev_accel - down_step, prev_accel + up_step))
-             self.accel_feather_last = float(accel)
-           else:
-             prev_accel = float(getattr(self, "accel_feather_last", accel))
-             accel = float(max(min(accel, -0.50), prev_accel - 0.0025)) if actuators.aTarget > -1.0 else float(min(accel, -0.50))
-             self.accel_feather_last = float(accel)
-         else:
-           self.stop_req_latched = False
-           self.standstill_count = 0
-           if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo < 1.5 and actuators.aTarget < -0.05:
--            if CS.out.vEgo < 1.05 and actuators.aTarget > -0.80 and accel < actuators.aTarget - 0.12:
--              blend = float(np.interp(CS.out.vEgo, [0.50, 1.05], [0.55, 0.0]))
--              accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.12) * blend)
--            creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.45, 0.85, 1.45], [-0.26, -0.22, -0.08, 0.0]))
-+            if actuators.aTarget > -0.80 and accel < actuators.aTarget - 0.14:
-+              blend = float(np.interp(CS.out.vEgo, [1.05, 1.50], [0.30, 0.0]))
-+              accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.14) * blend)
-+            creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.50, 0.92, 1.45], [-0.25, -0.22, -0.18, 0.0]))
-             fade_by_target = float(np.interp(actuators.aTarget, [-0.20, -0.05], [1.0, 0.0]))
--            fade_by_accel = float(np.interp(accel, [-0.75, -0.28], [0.20, 1.0]))
-+            fade_by_accel = float(np.interp(accel, [-0.80, -0.30], [0.25, 1.0]))
-             accel = float(np.clip(accel + creep_comp * fade_by_target * fade_by_accel, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))
-             prev_accel = float(getattr(self, "accel_feather_last", accel))
--            if CS.out.vEgo < 0.95 and actuators.aTarget > -0.80 and eff_ac < -0.18:
--              accel = float(max(accel, prev_accel))
-+            if CS.out.vEgo < 1.00 and actuators.aTarget > -0.80:
-+              down_lim = 0.0 if eff_ac < min(actuators.aTarget - 0.04, -0.42) else 0.004
-+              up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.05, 0.10], [0.0035, 0.0008])) if CS.out.vEgo > 0.52 else 0.0040
-+              accel = float(np.clip(accel, prev_accel - down_lim, prev_accel + up_lim))
-           self.accel_feather_last = float(accel)
-       if self.frame % 2 == 0 and self.CP.openpilotLongitudinalControl:
-```
-```diff
-       # [위치 2] HyundaiJerk.make_jerk() 내부
-       else:
-         self.jerk_u = min(max(self.jerk_u_min, self.jerk * 2.0), jerk_max_u)
-         self.jerk_l = min(max(1.0, -self.jerk * 4.0), jerk_max_l)
--        if CS.out.vEgo < 0.65:
--          self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.45, 0.65], [0.7, 0.9, 1.8, 1.8, 0.8])))
-+        if CS.out.vEgo < 1.15:
-+          self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.60, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.2, 0.8])))
-+          self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.55, 0.75, 0.95, 1.15], [1.0, 1.3, 1.3, 1.0])))
-         self.cb_upper = 0.0
-         self.cb_lower = 0.0
+### 📊 검증 요약 (`19건` 리플레이 + 경계 케이스)
+- 재출발 `StopReq=1` 오점등 (`3ec--8/9/11`): `3건` → **`0건`** (10ms 절벽 `-0.35 → -0.025 이내`)
+- 경계 점프: `aTarget -0.75→-0.81`: `-0.8695 → -0.0467` / `vEgo 0.96→0.94`: `+0.3879 → +0.0165`
+- `a_boost` 동결: `v=0.11, aEgo=+0.05`: `-0.2900 → -0.4480` / `v=0.40, eff_ac=-0.15`: `-0.5200 → -0.6700`
+- `creep_comp` 과보정: `1,076 → 634 프레임` (`-41%`) / `aTarget=-0.20`: `-0.4600 → -0.2120`
+
+### ⚡ 원라인(One-Line) SSH 즉시 패치 명령어 (`v12` 방법 B)
+```bash
+if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi && python3 /data/op_can_creepfix/install.py v12
 ```
 
-### 📈 v12 주행 로그(`log/20261026` 11건 전수: `30e--11_위험`, `310--3_완벽` 외 9건) 100Hz 분석 결과
-- **완벽했던 순간 (`00000310--824756dc9e--3--rlog_완벽.zst`)**:
-  - `3.3 → 1.5 km/h` 구간에서 `aReq`가 `-0.45 → -0.43 m/s²`로 일정하게 유지되어 유압(`dc=1`)이 `3.29 km/h`에서 즉시 켜지고 실제 감속도(`lonAc`)가 `-0.28 ~ -0.34 m/s²`의 단일 평탄면을 유지(`ΔlonAc = -0.13 m/s²`, 재결합 충격 0).
-  - 이어서 `0.50 km/h`(`0.14 m/s`, 바퀴 정지 `0.26초` 전)에 `aReq`가 `-0.29 m/s²`에 도달하여 바퀴가 멈추는 순간(`v = 0.38 km/h`, `ss_whl = 1`) `lonAc`가 `-0.08 ~ -0.10 m/s²`로 완전히 수렴하며 처음부터 끝까지 무충격 정차 달성.
-- **발견된 3가지 핵심 문제**:
-  1. **`0000030e--8a22e2aed8--11--rlog_위험.zst` (78 → 25 km/h 선행차 급감속 시 제동 지연 및 `51.24s` `jL` 급추락 버그)**:
-     - 초기 완만한 감속 요구(`aReq = -0.20 ~ -0.82 m/s²`)에서 `jL = 1.0 ~ 1.4`로 낮아 `48.40s`까지 유압(`dc=1`)이 켜지지 않고 회생제동만 서서히 올라오며 초기 차간거리 손실 발생.
-     - 결정적으로 `51.24s`(`50.1 km/h`, `dRel = 10.3m`)에 목표 가속도(`aTarget`)가 `-4.00 m/s²` 하한선에 도달(포화)하자마자 기울기 `self.jerk`가 `0.0`이 되면서, 구형 CAN `make_jerk` 분기에 고감속 유지항이 누락되어 **`jerk_l`(`jL`)이 풀제동 도중 `5.0 → 1.0`으로 급추락**함(`52.28s`에 운전자 긴급 브레이크 개입).
-  2. **일반 감속 진입 로그(`30e--13`, `30e--15`, `30e--9`, `30f--12` 등)에서 `2.5 → 2.0 km/h` 브레이크 재결합 충격 잔존**:
-     - `3.8 km/h` 진입 시 `actAc`가 `-0.70 ~ -0.85 m/s²`일 때, `v12`의 낮은 `blend(0.30)` + `creep_comp(-0.22)` 덧셈 + `up_lim(0.0008/frame)` 상승 억제가 겹쳐 `2.5 km/h`에서도 `aReq`가 `-0.74 ~ -0.98 m/s²`에 머묾.
-     - `3.15 km/h`에서 모터 회생제동이 꺼져 `lonAc`가 `-0.30 m/s²`로 완화된 직후, ESC 유압 펌프가 `-0.80 m/s²`를 추종하느라 캘리퍼를 강하게 재가압하며 `2.4 km/h`에서 `lonAc`가 `-0.68 ~ -0.78 m/s²`로 튀는 재결합 충격(`ΔlonAc = -0.38 ~ -0.48 m/s²`) 발생.
-  3. **`v11` 대비 최종 정지 충격(`0 km/h`) 빈도 증가 (2가지 원인)**:
-     - **(원인 A)** `stopping`이 `1.1 ~ 1.7 km/h`에서 일찍 켜질 때 `v12`의 `stop_feather`(`0.42 m/s`에서 `-0.52`, `0.11 m/s`에서 `-0.29`)와 낮아진 `jerk_u`(`1.8 → 1.6`) 때문에 바퀴가 멈추는 `0.38 km/h`(`0.105 m/s`)까지 유압이 다 빠지지 못해 `lonAc = -0.21 ~ -0.33 m/s²` 상태에서 바퀴가 잠김. 또한 `30e--16`(`47.77s`)에서는 `prev_accel > stop_feather + 0.02` 조건이 `aReq`를 `-0.29 → -0.38 m/s²`로 역가압함.
-     - **(원인 B)** 바퀴 정지 후 `stopReq = 1`이 켜지는 순간 모터 토크(`tqi: 5.9% → 0.0%`) 차단 및 밸브 전환(`dc: 1 → 0`)이 일어나는 동시에 `aReq`가 `-0.0025/frame`으로 급하강하여, `30e--13`(`15.42s`), `30e--16`(`49.23s`)에서 차체 복원 직후 **`lonAc`가 `0.00 → -0.31 m/s²`로 다시 튀는 정지 후 2차 유압 펄스** 발생.
-
----
-
----
-
-## 🏆 [v13] 중고속 급감속 `jerk_l` 추락 버그 수정(`30e--11 위험`) + 전 구간 `310--3 완벽` 프로파일 단일화 (최종 완성)
-
-### 🎯 무엇을 바꿨나? (`v12 → v13` 핵심 수정 4가지)
-1. **[고속/중속 안전] 구형 CAN `make_jerk()` 감속 비례 `decel_boost` 추가 (`30e--11 위험` 해결)**:
-   - `CS.out.vEgo > 1.15 m/s`(`4.14 km/h`)에서 `decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0]))`을 `self.jerk_l`에 더해 중고속 초기 제동 응답성을 높이고, **`aTarget`이 `-4.00 m/s²`에 포화(`self.jerk == 0`)되어도 `self.jerk_l`이 `1.0`으로 추락하지 않고 `5.0`(`jerk_max_l`)을 끝까지 유지**하도록 수정했습니다.
-2. **[재결합 충격 제거] `3.4 → 1.5 km/h` 유압 인계 엔벨로프(`hyd_env`) 도입 (`310--3 완벽` & `30f--9` 궤적 복제)**:
-   - 얕은 감속 진입 시에는 `creep_comp`가 `aReq = -0.45 m/s²` 하한을 만들어 `3.3 km/h`에서 `dc=1`을 즉시 켜고 크립(기어가는 현상)을 원천 차단합니다.
-   - 강한 감속 진입 시에는 `blend`(`0.65`)와 `hyd_env = np.interp(vEgo, [0.14, 0.25, 0.42, 0.65, 0.92], [-0.29, -0.38, -0.44, -0.52, -0.64])`를 통해, 차량이 정상 감속 중(`aEgo < -0.15`, `eff_ac < -0.20`)일 때 `2.5 → 1.5 km/h` 구간의 `aReq`를 **`-0.52 → -0.44 m/s²` 골든 코리더**로 부드럽게 수렴시켜 `-0.75 m/s²` 유압 재결합 충격을 제거했습니다.
-   - `make_jerk()`의 저속 `jerk_l` 부스트도 `0.65 m/s`(`2.34 km/h`) 이하에서는 `1.0`으로 복귀시켜 회생 종료 직후의 과도한 유압 펌핑을 막고, `0.14 ~ 0.38 m/s` 페더링 구간의 `jerk_u`는 `v11`과 동일한 **`1.8 m/s³`**로 복원했습니다.
-3. **[최종 정지 충격 제거] `stop_feather`를 `310--3 (완벽)` 곡선에 정렬 + `stopping` 역가압 방지 + `1.2초` 크립 타임아웃 가드**:
-   - 실제 바퀴가 멈추는 `0.105 m/s`(`0.38 km/h`)보다 `0.25초` 앞선 **`0.14 m/s`(`0.50 km/h`)에서 `-0.29 m/s²`에 도달**하도록 `stop_feather = [0.05, 0.14, 0.20, 0.28, 0.42] → [-0.28, -0.29, -0.34, -0.39, -0.44]`로 정렬했습니다.
-   - `down_step` 조건에서 `prev_accel > stop_feather + 0.02`를 **`prev_accel > -0.28`**로 교정하여 `30e--16`의 `stopping` 진입 역가압 버그를 차단했습니다.
-   - **크립 방지 타임아웃(`crawl_guard`)**: `1.0 km/h`(`0.28 m/s`) 이하 진입 후 `1.2초`(`120프레임`) 이내에 바퀴가 멈추지 않으면 자동으로 목표 감속도를 `-0.50 m/s²`까지 다시 낮추어 경사로 등 어떤 조건에서도 기어가는 증상이 재발하지 않도록 보장합니다.
-4. **[정지 직후 2차 유압 펄스 차단] 4륜 휠 정지(`WHL_SPD11`) 보조 판정 + `stopReq = 1` 직후 `0.25초` 안정화 홀드**:
-   - 4륜 휠 속도(`WHL_SPD11 < 0.1`)가 연속 `28프레임`(`0.28초`) 완전 정지하면 `TCS13.StandStill` 지연과 무관하게 `real_standstill`로 판정합니다.
-   - `stop_req_latched = True`(`stopR = 1`) 직후 첫 **`25프레임`(`0.25초`) 동안은 `aReq`를 `-0.28 m/s²`로 유지(`hold_step = 0.0`)**하여 모터 토크 차단(`tqi → 0`) 및 밸브 전환(`dc: 1 → 0`)이 끝난 뒤 `-0.0018/frame`으로 부드럽게 홀드 압력(`-0.50 m/s²`)으로 전환합니다.
-
-### 💻 v13 코드 (`v12 → v13` 차이 비교)
-```diff
-       casper_ev = self.CP.carFingerprint == CAR.HYUNDAI_CASPER_EV
-       if self.CP.openpilotLongitudinalControl:
-         lon_ac = float(CS.cp.vl["ESP12"]["LONG_ACCEL"]) if (CS.cp is not None and "ESP12" in CS.cp.vl and "LONG_ACCEL" in CS.cp.vl["ESP12"]) else float(CS.out.aEgo)
-         eff_ac = float(min(lon_ac, CS.out.aEgo + 0.03))
-+        whl_standstill = bool(CS.cp is not None and "WHL_SPD11" in CS.cp.vl and max(CS.cp.vl["WHL_SPD11"]["WHL_SPD_FL"], CS.cp.vl["WHL_SPD11"]["WHL_SPD_FR"], CS.cp.vl["WHL_SPD11"]["WHL_SPD_RL"], CS.cp.vl["WHL_SPD11"]["WHL_SPD_RR"]) < 0.1)
-+        self.whl_standstill_count = getattr(self, "whl_standstill_count", 0) + 1 if whl_standstill else 0
-         if stopping:
-           esp_standstill = bool(CS.cp is not None and "TCS13" in CS.cp.vl and CS.cp.vl["TCS13"]["StandStill"] == 1)
-           raw_standstill = bool(esp_standstill or CS.out.vEgoRaw < 0.05 or CS.out.vEgo < 0.05)
-           self.standstill_count = getattr(self, "standstill_count", 0) + 1 if raw_standstill else 0
--          real_standstill = bool(self.standstill_count >= 12)
-+          real_standstill = bool(self.standstill_count >= 12 or self.whl_standstill_count >= 28)
-           if real_standstill or actuators.aTarget <= -1.0 or (CS.out.vEgo > 0.14 and eff_ac > 0.04) or CS.out.aEgo > 0.06:
-             self.stop_req_latched = True
-           if not getattr(self, "stop_req_latched", False):
-             stopping = False
--            stop_feather = float(np.interp(CS.out.vEgo, [0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]))
--            min_decel = float(np.interp(CS.out.vEgo, [0.06, 0.12, 0.25, 0.42], [-0.04, -0.08, -0.14, -0.20]))
--            a_boost = float(np.interp(eff_ac - min_decel, [0.0, 0.15], [0.0, -0.10]))
-+            self.stop_hold_count = 0
-+            self.low_v_crawl_count = getattr(self, "low_v_crawl_count", 0) + 1 if (CS.out.vEgo < 0.28 and not raw_standstill and not whl_standstill) else 0
-+            crawl_guard = float(np.clip((self.low_v_crawl_count - 120) * 0.0020, 0.0, 0.22))
-+            stop_feather = float(np.interp(CS.out.vEgo, [0.05, 0.14, 0.20, 0.28, 0.42], [-0.28, -0.29, -0.34, -0.39, -0.44]) - crawl_guard)
-+            min_decel = float(np.interp(CS.out.vEgo, [0.06, 0.14, 0.25, 0.42], [-0.04, -0.08, -0.14, -0.20]))
-+            a_boost = float(np.interp(eff_ac - min_decel, [0.02, 0.16], [0.0, -0.10]))
-             target_accel = float(stop_feather + a_boost)
-             prev_accel = float(getattr(self, "accel_feather_last", accel))
--            down_step = 0.005 if ((CS.out.vEgo > 0.14 and eff_ac > -0.02) or prev_accel > stop_feather + 0.02) else 0.0
--            up_step = float(np.interp(eff_ac - min_decel, [-0.06, 0.04], [0.0032, 0.0010])) if CS.out.vEgo > 0.12 else 0.0030
-+            down_step = 0.005 if ((CS.out.vEgo > 0.14 and eff_ac > min_decel + 0.04) or prev_accel > -0.28 or crawl_guard > 0.0) else 0.0
-+            up_step = float(np.interp(eff_ac - min_decel, [-0.06, 0.04], [0.0038, 0.0015])) if CS.out.vEgo > 0.12 else 0.0035
-             accel = float(np.clip(target_accel, prev_accel - down_step, prev_accel + up_step))
-             self.accel_feather_last = float(accel)
-           else:
-+            self.stop_hold_count = getattr(self, "stop_hold_count", 0) + 1
-             prev_accel = float(getattr(self, "accel_feather_last", accel))
--            accel = float(max(min(accel, -0.50), prev_accel - 0.0025)) if actuators.aTarget > -1.0 else float(min(accel, -0.50))
-+            hold_step = 0.0 if self.stop_hold_count <= 25 else 0.0018
-+            accel = float(max(min(accel, -0.50), prev_accel - hold_step)) if actuators.aTarget > -1.0 else float(min(accel, -0.50))
-             self.accel_feather_last = float(accel)
-         else:
-           self.stop_req_latched = False
-           self.standstill_count = 0
-+          self.stop_hold_count = 0
-+          self.low_v_crawl_count = 0
-           if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo < 1.5 and actuators.aTarget < -0.05:
--            if actuators.aTarget > -0.80 and accel < actuators.aTarget - 0.14:
--              blend = float(np.interp(CS.out.vEgo, [1.05, 1.50], [0.30, 0.0]))
--              accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.14) * blend)
--            creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.50, 0.92, 1.45], [-0.25, -0.22, -0.18, 0.0]))
-+            if actuators.aTarget > -0.80 and accel < actuators.aTarget - 0.10:
-+              blend = float(np.interp(CS.out.vEgo, [0.50, 1.25], [0.65, 0.0]))
-+              accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.10) * blend)
-+            creep_comp = float(np.interp(CS.out.vEgo, [0.14, 0.28, 0.50, 0.92, 1.45], [-0.17, -0.22, -0.22, -0.18, 0.0]))
-             fade_by_target = float(np.interp(actuators.aTarget, [-0.20, -0.05], [1.0, 0.0]))
--            fade_by_accel = float(np.interp(accel, [-0.80, -0.30], [0.25, 1.0]))
-+            fade_by_accel = float(np.interp(accel, [-0.70, -0.28], [0.15, 1.0]))
-             accel = float(np.clip(accel + creep_comp * fade_by_target * fade_by_accel, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))
-+            if CS.out.vEgo < 0.95 and actuators.aTarget > -0.75:
-+              hyd_env = float(np.interp(CS.out.vEgo, [0.14, 0.25, 0.42, 0.65, 0.92], [-0.29, -0.38, -0.44, -0.52, -0.64]))
-+              env_weight = float(np.interp(CS.out.aEgo, [-0.26, -0.12], [1.0, 0.0]) * np.interp(eff_ac, [-0.28, -0.15], [1.0, 0.0]))
-+              accel = float(accel * (1.0 - env_weight) + max(accel, hyd_env) * env_weight)
-             prev_accel = float(getattr(self, "accel_feather_last", accel))
-             if CS.out.vEgo < 1.00 and actuators.aTarget > -0.80:
--              down_lim = 0.0 if eff_ac < min(actuators.aTarget - 0.04, -0.42) else 0.004
--              up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.05, 0.10], [0.0035, 0.0008])) if CS.out.vEgo > 0.52 else 0.0040
-+              down_lim = 0.0 if eff_ac < min(actuators.aTarget - 0.04, -0.38) else 0.004
-+              up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.05, 0.12], [0.0038, 0.0022])) if CS.out.vEgo > 0.52 else 0.0038
-               accel = float(np.clip(accel, prev_accel - down_lim, prev_accel + up_lim))
-           self.accel_feather_last = float(accel)
-       if self.frame % 2 == 0 and self.CP.openpilotLongitudinalControl:
-```
-```diff
-       # [위치 2] HyundaiJerk.make_jerk() 내부
-       else:
-         self.jerk_u = min(max(self.jerk_u_min, self.jerk * 2.0), jerk_max_u)
--        self.jerk_l = min(max(1.0, -self.jerk * 4.0), jerk_max_l)
-+        decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0])) if CS.out.vEgo > 1.15 else 0.0
-+        self.jerk_l = min(max(1.0, -self.jerk * 4.0) + decel_boost, jerk_max_l)
-         if CS.out.vEgo < 1.15:
--          self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.60, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.2, 0.8])))
--          self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.55, 0.75, 0.95, 1.15], [1.0, 1.3, 1.3, 1.0])))
-+          self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.60, 0.92, 1.15], [0.7, 0.9, 1.8, 1.8, 1.3, 1.1, 0.8])))
-+          self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.65, 0.85, 1.00, 1.15], [1.0, 1.2, 1.2, 1.0])))
-         self.cb_upper = 0.0
-         self.cb_lower = 0.0
-```
-
-### 📈 v13 주행 로그(`00000316--9286cc5245--1`) 결과 및 `30.65초` 유압 재결합 분석
-- **완벽히 해결된 점**: `85 km/h`에서 선행 차량(`dRel = 2.7m`) 뒤로 감속 정차 시 중고속 `decel_boost`(`jL = 2.0 ~ 4.0`)가 즉각적이고 안정적인 제동력을 유지했고, 최종 정지 구간(`33.3 ~ 34.5s`, `0.5 → 0.0 km/h`)에서는 `aReq = -0.28 ~ -0.32 m/s²`, 피치 변화폭 `ΔpitchR = 0.15 deg/s` 이내로 **정지 순간 충격이 전혀 없었음**.
-- **남은 1가지 문제 (`30.65초`, `3.12 km/h` 브레이크 풀림 후 재결합)**:
-  1. **`up_lim` 레이트 리미터가 `hyd_env`를 가로막음**: `3.6 km/h`(`1.00 m/s`, `30.40s`) 통과 시 `prev_accel = -0.97 m/s²`였는데, `up_lim`(`+0.0022/frame`)이 프레임당 상승폭을 초당 `+0.22 m/s²`로 묶어버려 `30.65s`(`3.12 km/h`)에 `hyd_env`(`-0.61 m/s²`)가 작동하지 못하고 `aReq = -0.90 m/s²`에 갇힘.
-  2. **사전 감압(Pre-Unloading) 부족 + `dc=1` 상태에서 `jL=1.2` 유지**: `3.30 km/h`에서 인버터 회생제동이 끊길 때 `lonAc`가 `-0.79 → -0.31 m/s²`로 반토막 나며 1차 풀림이 발생했고, 직후(`30.65 ~ 30.93s`) `aReq = -0.90 ~ -0.82`와 `jL = 1.2` 때문에 ESC 유압 펌프가 `lonAc = -0.60 m/s²`까지 다시 급가압하며 2차 재결합 이질감이 발생함.
-
----
-
----
-
-## 🔬 [v14] `5.2 → 2.0 km/h` 선제 감압(Pre-Unloading) + `up_lim` 병목 해방 + `dc=1` 유압 재결합 감쇠(`jL=0.7`)
-
-### 🎯 무엇을 바꿨나? (`v13 → v14` 핵심 수정 4가지)
-1. **[1단계: 사전 감압(Pre-Unloading) 확장] `5.2 → 3.3 km/h`(`1.45 → 0.92 m/s`) 구간 선제적 감속 완화**:
-   - `blend`(`0.80`)와 `hyd_env`의 작동 영역을 `CS.out.vEgo < 1.50 m/s`(`5.4 km/h`), `actuators.aTarget > -1.05 m/s²`로 넓히고, 이미 `accel <= -0.52 m/s²`인 경우 불필요한 `creep_comp`가 더해지지 않도록 `fade_by_accel`을 `[-0.52, -0.26] → [0.0, 1.0]`으로 조정했습니다.
-   - 중고속에서 강하게 감속해 진입하더라도 **회생제동이 끊기는 `3.30 km/h` 도달 전에 `aReq`와 실제 감속도를 미리 `-0.53 m/s²` 수준으로 안정화**시켜 회생 컷오프 시의 1차 풀림 낙차(`Drop`) 자체를 절반 이하로 줄입니다.
-2. **[2단계: `up_lim` 병목 해방] `hyd_env` 수렴 구간(`+0.0110/frame`)과 크립 방지 구간(`+0.0022/frame`) 분리**:
-   - 직전 명령값 `prev_accel`이 `hyd_env`(`3.3 km/h` `-0.53` → `2.3 km/h` `-0.48 m/s²`)보다 깊을 때(`prev_accel < hyd_env - 0.01`)는 `up_lim`을 **`0.0110/frame`(초당 `+1.10 m/s²`, 기존의 4~5배)**으로 개방하고 `SCC14`의 `JerkUpperLimit`(`jU`)도 **`1.5 m/s³`**로 높여, `3.3 km/h` 회생 컷오프 이전에 `aReq`가 지체 없이 골든 엔벨로프에 안착하도록 수정했습니다.
-   - 일단 `hyd_env`에 안착한 뒤(`prev_accel >= hyd_env - 0.01`)에는 기존의 정밀한 `base_up_lim`(`0.0022 ~ 0.0038/frame`)이 그대로 작동해 크립(기어가는 현상)을 원천 차단합니다.
-3. **[3단계: 회생 공백기 역가압 잠금(`in_handoff`)] `4.1 → 2.0 km/h` 구간 단조 완화 보장**:
-   - 회생제동이 끊기는 `0.55 ~ 1.15 m/s`(`2.0 ~ 4.1 km/h`) 구간에서는 순간적으로 `eff_ac`(`lonAc`)가 `-0.22 ~ -0.34 m/s²`로 떨어지더라도 차량이 감속 중인 한(`aEgo < -0.14`, `prev_accel <= -0.44`) `env_weight = 1.0`을 유지하고 **`down_lim = 0.0` (재하강 금지)**으로 고정하여 공백기 과보상을 차단합니다.
-4. **[4단계: `TCS13.DCEnable` 상태 기반 `jerk_l` 이원화] 유압 재결합 속도 물리적 감쇠**:
-   - 중고속 `decel_boost`가 `1.45 → 1.10 m/s`에서 부드럽게 테이퍼링되도록 하여 `1.15 m/s`에서의 `jL` 계단 현상을 없앴습니다.
-   - 저속 유압 인계 구간(`0.50 < vEgo < 1.10 m/s`)에서:
-     - **아직 유압이 안 켜진 상태(`dc_active == False`, 얕은 감속 진입)**: `3.3 km/h`에서 유압 밸브를 즉시 열어야 하므로 `jerk_l = 1.2 m/s³`를 유지합니다.
-     - **이미 유압이 켜진 상태(`dc_active == True`, 일반/강한 감속 진입)**: 순정 SCC와 동일하게 **`jerk_l`을 `0.7 m/s³`로 낮춰** 회생제동이 빠질 때 ESC 유압 펌프가 급격하게 브레이크를 움켜쥐지 못하고 부드럽게 인계받도록 제어합니다.
-
-### 💻 v14 코드 (`v13 → v14` 차이 비교)
-```diff
-           if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo < 1.5 and actuators.aTarget < -0.05:
--            if actuators.aTarget > -0.80 and accel < actuators.aTarget - 0.10:
--              blend = float(np.interp(CS.out.vEgo, [0.50, 1.25], [0.65, 0.0]))
--              accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.10) * blend)
-+            if actuators.aTarget > -1.05 and accel < actuators.aTarget - 0.06:
-+              blend = float(np.interp(CS.out.vEgo, [0.50, 1.45], [0.80, 0.0]))
-+              accel = float(accel * (1.0 - blend) + (actuators.aTarget - 0.06) * blend)
-             creep_comp = float(np.interp(CS.out.vEgo, [0.14, 0.28, 0.50, 0.92, 1.45], [-0.17, -0.22, -0.22, -0.18, 0.0]))
-             fade_by_target = float(np.interp(actuators.aTarget, [-0.20, -0.05], [1.0, 0.0]))
--            fade_by_accel = float(np.interp(accel, [-0.70, -0.28], [0.15, 1.0]))
-+            fade_by_accel = float(np.interp(accel, [-0.52, -0.26], [0.0, 1.0]))
-             accel = float(np.clip(accel + creep_comp * fade_by_target * fade_by_accel, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))
--            if CS.out.vEgo < 0.95 and actuators.aTarget > -0.75:
--              hyd_env = float(np.interp(CS.out.vEgo, [0.14, 0.25, 0.42, 0.65, 0.92], [-0.29, -0.38, -0.44, -0.52, -0.64]))
--              env_weight = float(np.interp(CS.out.aEgo, [-0.26, -0.12], [1.0, 0.0]) * np.interp(eff_ac, [-0.28, -0.15], [1.0, 0.0]))
--              accel = float(accel * (1.0 - env_weight) + max(accel, hyd_env) * env_weight)
-             prev_accel = float(getattr(self, "accel_feather_last", accel))
--            if CS.out.vEgo < 1.00 and actuators.aTarget > -0.80:
--              down_lim = 0.0 if eff_ac < min(actuators.aTarget - 0.04, -0.38) else 0.004
--              up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.05, 0.12], [0.0038, 0.0022])) if CS.out.vEgo > 0.52 else 0.0038
-+            if actuators.aTarget > -1.05:
-+              hyd_env = float(np.interp(CS.out.vEgo, [0.14, 0.25, 0.42, 0.65, 0.92, 1.15, 1.45], [-0.29, -0.37, -0.43, -0.48, -0.53, -0.58, -0.72]))
-+              min_env_ac = -0.10 if CS.out.vEgo > 0.55 else -0.15
-+              env_weight = float(np.interp(CS.out.aEgo, [-0.24, -0.10], [1.0, 0.0]) * np.interp(eff_ac, [min_env_ac - 0.12, min_env_ac], [1.0, 0.0]))
-+              accel = float(accel * (1.0 - env_weight) + max(accel, hyd_env) * env_weight)
-+              in_handoff = bool(0.55 < CS.out.vEgo < 1.15 and CS.out.aEgo < -0.14 and prev_accel <= -0.44)
-+              down_lim = 0.0 if (in_handoff or eff_ac < min(actuators.aTarget - 0.04, -0.36)) else 0.004
-+              base_up_lim = float(np.interp(eff_ac - actuators.aTarget, [-0.05, 0.12], [0.0038, 0.0022])) if CS.out.vEgo > 0.52 else 0.0038
-+              up_lim = max(base_up_lim, 0.0110) if (env_weight > 0.5 and prev_accel < hyd_env - 0.01) else base_up_lim
-               accel = float(np.clip(accel, prev_accel - down_lim, prev_accel + up_lim))
-           self.accel_feather_last = float(accel)
-```
-```diff
-       # [위치 2] HyundaiJerk.make_jerk() 내부
-       else:
-         self.jerk_u = min(max(self.jerk_u_min, self.jerk * 2.0), jerk_max_u)
--        decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0])) if CS.out.vEgo > 1.15 else 0.0
-+        decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0]) * np.interp(CS.out.vEgo, [1.10, 1.45], [0.0, 1.0]))
-         self.jerk_l = min(max(1.0, -self.jerk * 4.0) + decel_boost, jerk_max_l)
--        if CS.out.vEgo < 1.15:
--          self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.60, 0.92, 1.15], [0.7, 0.9, 1.8, 1.8, 1.3, 1.1, 0.8])))
--          self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.65, 0.85, 1.00, 1.15], [1.0, 1.2, 1.2, 1.0])))
-+        if CS.out.vEgo < 1.45:
-+          self.jerk_u = max(self.jerk_u, float(np.interp(CS.out.vEgo, [0.05, 0.08, 0.14, 0.38, 0.65, 1.10, 1.45], [0.7, 0.9, 1.8, 1.8, 1.5, 1.5, 0.9])))
-+          dc_active = bool(CS.cp is not None and "TCS13" in CS.cp.vl and CS.cp.vl["TCS13"]["DCEnable"] == 1)
-+          if dc_active and 0.50 < CS.out.vEgo < 1.10 and actuators.aTarget > -0.95 and CS.out.aEgo < -0.10:
-+            self.jerk_l = float(np.interp(CS.out.vEgo, [0.50, 0.65, 0.95, 1.10], [1.0, 0.7, 0.7, 1.0]))
-+          else:
-+            self.jerk_l = max(self.jerk_l, float(np.interp(CS.out.vEgo, [0.65, 0.85, 1.00, 1.15], [1.0, 1.2, 1.2, 1.0])))
-         self.cb_upper = 0.0
-         self.cb_lower = 0.0
-```
-
-### 📈 v14 주행 로그(`00000319--850eb6fe1a--3`) 결과 및 `36.5초` 위플래시 분석
-- **완벽히 해결된 점 (`43.0 ~ 48.5초` 정차 구간)**:
-  - `3.42 km/h`(`44.00s`) 회생제동 컷오프 진입 전에 이미 `aReq = -0.52 m/s²`, `jL = 0.7 m/s³`, `jU = 1.5 m/s³`가 정확히 작동하여 **구버전~`v13`까지 존재하던 유압 재결합 충격이 0%로 완전 소멸**(`37.32 ~ 57.80s` 전체 감속 구간에서 `|ΔlonAc| >= 0.15 m/s²` 점프 **0회**).
-  - `0.50 km/h`(`47.25s`)에서 `aReq = -0.29 m/s²` 조기 페더링 및 `48.02s` 정지 시점 무충격 안착으로 저속~정차 구간은 완벽히 검증됨.
-- **새로 포착된 중속 구동→제동 전환 문제 (`36.5 ~ 37.37초`, `31.5 → 31.8 km/h`)**:
-  1. **`36.5초` 구동 토크 오버슈트**: 앞차가 `36.32s`부터 감속(`aLeadK = -0.16 → -0.38 m/s²`)을 시작했으나 `vLead > vEgo`여서 `aTarget = +0.21 m/s²`, `aReq = +0.18 m/s²`가 유지되는 동안 하이브리드 구동계(`tqi = 3.9%`)가 실제 가속도를 **`lonAc = +0.31 m/s²`, `aEgo = +0.33 m/s²`**까지 과도하게 밀어 올림.
-  2. **`36.84 ~ 37.23초` `dc=0` 공백기 명령 누적 + `37.30초` `jL=5.0` 급제동 스냅**: 구동(`tqi > 0`)에서 제동(`dc = 1`)으로 전환될 때 `0.40초`의 하드웨어 공백기(`dc == 0`, `lonAc = 0.00 m/s²`)가 존재하는데, 이 동안 `aReq`가 `-0.79 m/s²`까지 급락하고 `jL`이 `5.0 m/s³`으로 조기 개방되어 `37.24s`에 `dc = 1`이 켜지자마자 `37.30s` 단 1프레임(10ms) 만에 **`lonAc: -0.20 → -0.61 m/s²`**로 급락하는 스냅 충격이 발생함.
-
----
-
----
-
-## 🏆 [v15] 구동→제동 전환 3단계 소프트 램프인 + `v14` 저속 리무진 정차 + 방법 B 모듈화 완성본
-
-### 🎯 무엇을 바꿨나? (`v14 → v15` 핵심 수정 3가지 · `v14` 저속 정차 품질 100% 보존)
-1. **[1단계: `36.44 ~ 36.82s` 해결] 가속 종료(`a_jerk < -0.45`) 시 양(+) 구동 토크 오버슈트 즉시 컷 (`vEgo > 1.15 m/s`)**:
-   - `a_jerk = (actuators.aTarget - prev_a_target) * 100.0`이 `-0.45 m/s³`보다 가파르게 하강하고 `aTarget > -0.15`일 때, PID가 `aTarget` 위로 양(+)의 가속 요구(`accel > aTarget`)를 얹으면 `trim = np.interp(a_jerk, [-1.50, -0.45], [0.85, 0.0])` (최대 `85%`)만큼 `aTarget` 방향으로 즉시 깎아냅니다.
-2. **[2단계: `36.86 ~ 37.24s` 해결] `dc == 0` 유압 대기 구간 `stage_floor` 프리차지 홀드 (`accel < -0.02`, `dc_engage_frames < 28`)**:
-   - 구동 직후 아직 `TCS13.DCEnable == 0`인 공백기에는 `down_rate = 0.020 if prev_accel > -0.44 else 0.0045`와 `stage_floor = max(actuators.aTarget, -0.58)`로 하강을 제어하여, `dc = 1` 트리거 임계값 부근까지만 부드럽게 프리차지한 채 `-0.80 m/s²` 이하로 미리 폭주하지 않도록 대기합니다.
-3. **[3단계: `37.24 ~ 37.48s` 해결] `dc: 0 → 1` 유압 결합 직후 `0.24초` 소프트 램프인 & `dc_jerk_cap` (`creep_fix.apply_jerk`)**:
-   - `dc == 1` 점등 후 `dc_engage_frames = 1 → 24` 동안 `down_rate = np.interp(dc_engage_frames, [1, 10, 24], [0.018, 0.032, 0.055])`, `dc_jerk_cap = 1.5 (dc=0)` → `np.interp(dc_frames, [1, 8, 18, 26], [1.8, 2.4, 3.6, 5.0])`을 적용해 `37.30s` 유압 슬랩 충격을 제거하고 `0.26초` 이후 최대 제동력 `jerk_l = 5.0`을 100% 개방합니다.
-
-### 🧩 방법 B 아키텍처 전환 (`carrot-wip` 최신 `16df8e63` 및 구형 브랜치 통합 지원)
-- 기존 **방법 A**는 `carcontroller.py` 내부 40~80줄을 정규식으로 직접 치환해 upstream `carrot-wip` 업데이트 시 `AssertionError: pos1 not found` 취약점이 있었습니다.
-- **방법 B**에서는 `carcontroller.py`에 브랜치 불문 **불변 3줄 최소 훅(`+3 / -2`)** 만 삽입하고, `v11 / v12 / v13 / v14 / v15` 전체 로직을 독립 모듈 **`creep_fix.py`** (`apply_accel`, `apply_jerk`)에 통합했습니다.
-- 배포/설치는 Git 저장소(`https://github.com/GRT47/op_can_creepfix.git`)의 **`install.py` + `creep_fix.py`** 로 일원화하여 ~228B 단 1줄 SSH 명령어만으로 설치·업데이트·검증(`--verify`)·원상복구(`--rollback`) 및 오프라인 버전 전환(`--no-reset`)을 지원합니다.
-- `ACTIVE_VERSION` 값(`"v15"`~`"v11"`)만 바꿔 5개 버전을 무손실(`abs(diff) == 0.0`) 전환할 수 있으며, `carrot-wip` 최신 커밋(`16df8e63`, `01ab50e1`) 및 구형 커밋(`e85c82f7`) 모두 동일 훅으로 호환됩니다.
-
-### 💻 v15 코드 (`v14 → v15` 핵심 차이 · `creep_fix.py`)
-```diff
-       if self.CP.openpilotLongitudinalControl:
-         lon_ac = float(CS.cp.vl["ESP12"]["LONG_ACCEL"]) if (CS.cp is not None and "ESP12" in CS.cp.vl and "LONG_ACCEL" in CS.cp.vl["ESP12"]) else float(CS.out.aEgo)
-         eff_ac = float(min(lon_ac, CS.out.aEgo + 0.03))
-+        dc_active = bool(vl is not None and "TCS13" in vl and vl["TCS13"]["DCEnable"] == 1)
-+        tqi_scc = float(vl["TCS13"]["TQI_SCC"]) if (vl is not None and "TCS13" in vl and "TQI_SCC" in vl["TCS13"]) else 0.0
-+        if dc_active:
-+          cc.dc_engage_frames = min(getattr(cc, "dc_engage_frames", 100) + 1, 100)
-+        else:
-+          cc.dc_engage_frames = 0 if (tqi_scc > 0.5 or CS.out.aEgo > -0.15 or lon_ac > -0.15) else 14
-+        cc.hyundai_jerk.dc_engage_frames = cc.dc_engage_frames
-         if stopping:
-           ... # v14 저속 리무진 정차 로직 100% 동일 유지
-         else:
-           ...
-+          if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo > 1.15:
-+            prev_accel = float(getattr(cc, "accel_feather_last", accel))
-+            a_jerk = (actuators.aTarget - getattr(cc, "prev_a_target", actuators.aTarget)) * 100.0
-+            cc.prev_a_target = float(actuators.aTarget)
-+            if actuators.aTarget > -0.15 and a_jerk < -0.45 and accel > actuators.aTarget:
-+              trim = float(np.interp(a_jerk, [-1.50, -0.45], [0.85, 0.0]))
-+              accel = float(accel * (1.0 - trim) + actuators.aTarget * trim)
-+            if accel < -0.02 and cc.dc_engage_frames < 28:
-+              if not dc_active:
-+                down_rate = 0.020 if prev_accel > -0.44 else 0.0045
-+                stage_floor = float(max(actuators.aTarget, -0.58))
-+                accel = float(max(accel, prev_accel - down_rate, stage_floor))
-+              else:
-+                down_rate = float(np.interp(cc.dc_engage_frames, [1, 10, 24], [0.018, 0.032, 0.055]))
-+                accel = float(max(accel, prev_accel - down_rate))
-           if actuators.longControlState == LongCtrlState.pid and CS.out.vEgo < 1.5 and actuators.aTarget < -0.05:
-             ... # v14 5.2km/h 선제 감압 및 재결합 억제 로직 동일
-```
-```diff
-       # [위치 2] HyundaiJerk.make_jerk() -> creep_fix.apply_jerk()
-       decel_boost = float(np.interp(-accel, [0.25, 0.80, 1.80, 2.80], [0.0, 0.6, 2.0, 4.0]) * np.interp(CS.out.vEgo, [1.10, 1.45], [0.0, 1.0]))
-       self.jerk_l = min(max(1.0, -self.jerk * 4.0) + decel_boost, jerk_max_l)
-+      if CS.out.vEgo > 1.15 and accel < -0.05 and dc_frames < 28:
-+        dc_jerk_cap = 1.5 if not dc_active else float(np.interp(dc_frames, [1, 8, 18, 26], [1.8, 2.4, 3.6, 5.0]))
-+        self.jerk_l = min(self.jerk_l, dc_jerk_cap)
+### 🔍 패치 적용 확인 (Verification) 원라인 명령어
+```bash
+if [ ! -d /data/op_can_creepfix/.git ]; then git clone -q --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi && python3 /data/op_can_creepfix/install.py --verify
 ```

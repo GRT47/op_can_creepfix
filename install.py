@@ -13,21 +13,15 @@ import time
 
 sys.dont_write_bytecode = True
 
-VALID_VERSIONS = ("v15", "v14", "v13", "v12", "v11")
+VALID_VERSIONS = ("v12", "v11")
 
 VERSION_LABELS = {
-  "v15": "v15 가속→급감속 3단계 소프트 램프인 + v14 저속 리무진 정차 완성본",
-  "v14": "v14 5.2~2.0km/h 선제 감압 + 유압 재결합 이질감 원천 억제 완성본",
-  "v13": "v13 310--3 골든 엔벨로프 + 급제동 보호 + 조기 페더링(구)",
-  "v12": "v12 양방향 레이트 제어(구)",
-  "v11": "v11 정지충격 100% 소멸(구)",
+  "v12": "v12 v11 실차 19건 개선 완성본 (재출발 오점등·a_boost 동결·전환 출렁임 개선)",
+  "v11": "v11 정지충격 100% 소멸 (기존 보존)",
 }
 
 SHORT_LABELS = {
-  "v15": "방법 B v15 가속→급감속 3단계 램프인 + v14 저속 리무진 정차 완성본",
-  "v14": "방법 B v14 선제 감압·유압 재결합 억제",
-  "v13": "방법 B v13 310--3 골든 엔벨로프",
-  "v12": "방법 B v12 양방향레이트",
+  "v12": "방법 B v12 v11 실차개선 완성본",
   "v11": "방법 B v11 정지충격소멸",
 }
 
@@ -194,23 +188,11 @@ def cmd_verify(target_dir: pathlib.Path, uptime_file: str) -> None:
     _check_reboot(uptime_path, mt, True, desc, True)
     return
 
-  matched = [line.strip() for line in s.splitlines() if "dc_engage_frames =" in line or "hyd_env =" in line or "creep_comp =" in line]
-  is_v15 = "dc_engage_frames" in s and "dc_jerk_cap" in s
-  is_v14 = (not is_v15) and "in_handoff =" in s and "dc_active =" in s and "up_lim = max(base_up_lim, 0.0110)" in s
-  is_v13 = (not is_v15) and (not is_v14) and "hyd_env =" in s and "crawl_guard =" in s and "decel_boost =" in s
-  is_v12 = (not is_v15) and (not is_v14) and (not is_v13) and "[-0.25, -0.22, -0.18, 0.0]" in s and "standstill_count >= 12" in s
-  is_v11 = (not is_v15) and (not is_v14) and (not is_v13) and (not is_v12) and "standstill_count >= 12" in s and "[-0.28, -0.29, -0.34, -0.42, -0.52]" in s
-  ok = is_v15 or is_v14 or is_v13 or is_v12 or is_v11 or bool(matched)
+  matched = [line.strip() for line in s.splitlines() if "creep_comp =" in line]
+  is_v11 = "standstill_count >= 12" in s and "[-0.28, -0.29, -0.34, -0.42, -0.52]" in s
+  ok = is_v11 or bool(matched)
 
-  if is_v15:
-    desc = "방법 A(구) v15"
-  elif is_v14:
-    desc = "방법 A(구) v14"
-  elif is_v13:
-    desc = "방법 A(구) v13"
-  elif is_v12:
-    desc = "방법 A(구) v12"
-  elif is_v11:
+  if is_v11:
     desc = "방법 A(구) v11"
   elif matched:
     desc = "구버전 패치"
@@ -247,7 +229,7 @@ def cmd_rollback(target_dir: pathlib.Path) -> None:
 
 def main() -> None:
   parser = argparse.ArgumentParser(description="CarrotPilot Hyundai creep_fix (Method B) installer")
-  parser.add_argument("version", nargs="?", default="v15", help="Patch version to activate (v15, v14, v13, v12, v11)")
+  parser.add_argument("version", nargs="?", default="v12", help="Patch version to activate (v12, v11)")
   parser.add_argument("--verify", action="store_true", help="Verify installed creep_fix / carcontroller status")
   parser.add_argument("--rollback", action="store_true", help="Restore carcontroller.py and remove creep_fix.py")
   parser.add_argument("--no-reset", action="store_true", help="Skip git checkout reset, .bak backup, and git diff output")
