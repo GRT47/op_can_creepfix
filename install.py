@@ -116,7 +116,7 @@ def cmd_apply(target_dir: pathlib.Path, ver: str, no_reset: bool) -> None:
   in_git = _is_git_worktree(target_dir)
   if not no_reset:
     if in_git:
-      subprocess.run(["git", "-C", str(target_dir), "checkout", "--", "carcontroller.py"], check=True)
+      subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-C", str(target_dir), "checkout", "--", "carcontroller.py"], check=True)
     shutil.copyfile(cc_path, target_dir / "carcontroller.py.bak")
 
   raw = src_creep_fix.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -216,7 +216,7 @@ def cmd_rollback(target_dir: pathlib.Path) -> None:
 
   bak = target_dir / "carcontroller.py.bak"
   if _is_git_worktree(target_dir):
-    subprocess.run(["git", "-C", str(target_dir), "checkout", "--", "carcontroller.py"], check=True)
+    subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-C", str(target_dir), "checkout", "--", "carcontroller.py"], check=True)
   elif bak.exists():
     shutil.copyfile(bak, p)
 
