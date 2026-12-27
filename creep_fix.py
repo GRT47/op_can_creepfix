@@ -9,8 +9,8 @@ LongCtrlState = structs.CarControl.Actuators.LongControlState
 ACTIVE_VERSION = "v12a"
 
 VERSION_LABELS = {
-  "v12a": "v12a 홀드 분리 (디바운스 12f + StopReq 후 0.28s 평탄 + -0.0018/f)",
-  "v12b": "v12b 홀드 분리+늦은SR (디바운스 16f + StopReq 후 0.28s 평탄 + -0.0018/f)",
+  "v12a": "v12a 홀드 분리+정차안정 (12f + 0.28s 평탄 + -0.0018/f · SR고착/pre-SR 수정)",
+  "v12b": "v12b 홀드 분리+늦은SR+정차안정 (16f + 0.28s 평탄 + -0.0018/f · SR고착/pre-SR 수정)",
   "v11": "v11 정지충격 100% 소멸 (기존 보존)",
 }
 
@@ -89,7 +89,7 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
       return accel, False
 
     tqi_scc = float(tcs13["TQI_SCC"]) if (tcs13 is not None and "TQI_SCC" in tcs13) else 0.0
-    is_launching = (actuators.aTarget >= -0.02) or (tqi_scc >= 6.5) or (accel >= -0.02) or (CS.out.aEgo > 0.20)
+    is_launching = (actuators.aTarget > 0.02) or (tqi_scc >= 6.5) or (CS.out.aEgo > 0.20) or ((not esp_ss) and accel >= -0.02)
     if stopping:
       raw_ss = bool(esp_ss or CS.out.vEgoRaw < 0.05 or CS.out.vEgo < 0.05)
       cc.standstill_count = getattr(cc, "standstill_count", 0) + 1 if raw_ss else 0
@@ -98,6 +98,15 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
       cc.accel_latch_count = getattr(cc, "accel_latch_count", 0) + 1 if accel_cond else 0
       if actuators.aTarget <= -1.0 or ((not is_launching) and (real_ss or cc.accel_latch_count >= 12)):
         cc.stop_req_latched = True
+      elif getattr(cc, "stop_req_latched", False) and (
+        ((not esp_ss) and CS.out.vEgo > 0.10 and CS.out.aEgo > 0.15)
+        or (CS.out.aEgo > 0.25)
+        or (tqi_scc >= 7.0)
+      ):
+        cc.stop_req_latched = False
+        cc.standstill_count = 0
+        cc.accel_latch_count = 0
+        cc.stop_latch_frames = 0
 
       prev_accel = float(getattr(cc, "accel_feather_last", accel))
       if not getattr(cc, "stop_req_latched", False):
@@ -108,9 +117,9 @@ def apply_accel(cc, CS, accel, stopping, actuators, version=None):
         else:
           stop_feather = float(np.interp(CS.out.vEgo, *c["sf"]))
           min_decel = float(np.interp(CS.out.vEgo, *c["md"]))
-          a_boost = float(np.interp(eff_ac - min_decel, *c["ab"]))
+          a_boost = 0.0 if esp_ss else float(np.interp(eff_ac - min_decel, *c["ab"]))
           target_accel = float(stop_feather + a_boost)
-          down_cond = (eff_ac > min_decel + 0.02) or (CS.out.aEgo > min_decel + 0.04) or (prev_accel > stop_feather + 0.02)
+          down_cond = (eff_ac > min_decel + 0.02) or (CS.out.aEgo > min_decel + 0.04)
           down_step = 0.005 if down_cond else 0.0
           up_step = float(np.interp(eff_ac - min_decel, *c["us"])) if CS.out.vEgo > c["us_v"] else c["us_def"]
           accel = float(np.clip(target_accel, prev_accel - down_step, prev_accel + up_step))

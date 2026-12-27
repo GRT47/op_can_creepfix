@@ -661,7 +661,7 @@
         <div class="badge">🥕 ajouatom/openpilot (carrot-wip 최신 호환) · 방법 B 독립 모듈형 통합 패치 (v12 / v11)</div>
         <h1>구형 CAN 감속 지연 제거 · 크립 상쇄 · 무충격 정차 패치 (v12a / v12b 홀드 분리 / v11 보존)</h1>
         <p class="subtitle">
-          대상: 현대/기아 구형 CAN 전기차 (니로 EV 2022 등) · <code class="inline">VEgoStopping = 10~15</code> 호환 ·
+          대상: 현대/기아 구형 CAN 전기차 (니로 EV 2022 등) · <code class="inline">VEgoStopping = 10</code> 고정 · <code class="inline">StoppingAccel = -50</code> ·
           구조: <strong><code class="inline">creep_fix.py</code>(신규 독립 모듈) + <code class="inline">carcontroller.py</code>(불변 3줄 최소 훅)</strong>
         </p>
       </header>
@@ -718,6 +718,46 @@
         </div>
       </section>
 
+      <!-- WEB SERVER & DIRECT CONFIG/CODE COPY -->
+      <section class="step-card" style="border-color: rgba(192, 132, 252, 0.45); background: linear-gradient(145deg, rgba(19, 27, 46, 0.98), rgba(35, 22, 54, 0.45));">
+        <div class="step-header">
+          <div class="step-num" style="background: var(--purple); color: #1f0a38;">🌐</div>
+          <h2 class="step-title">Git 저장소 단독 웹서버 구동 &amp; 적용값 / 원본 파일 직접 복사</h2>
+        </div>
+        <p class="step-desc">
+          이 저장소만 clone한 뒤 아래 명령어로 웹서버를 띄우면, 외부 도구 없이 브라우저(PC·휴대폰 LAN 접속 포함)에서 선택 버전(<code class="inline" id="asset-ver-badge">v12a</code>)의 <strong>적용값 JSON · <code class="inline">creep_fix.py</code> · <code class="inline">install.py</code> · 3줄 훅</strong>을 바로 복사할 수 있습니다.
+          <span id="repo-load-status" class="pill pill-warn" style="margin-left:6px; vertical-align:middle;">원본 파일 확인 중...</span>
+        </p>
+        <div class="result-grid" style="margin-top:0; margin-bottom:14px;">
+          <div>
+            <div style="font-size:12.5px; color:var(--muted); margin-bottom:4px;">권장 (<code class="inline">serve.py</code> · LAN IP 출력 · UTF-8 · <code class="inline">.git</code> 차단)</div>
+            <div class="cmd-box" style="padding:12px 104px 12px 14px; margin:0;">
+              <button class="copy-btn" style="top:8px; right:8px; padding:6px 11px;" onclick="copyText('cmd-serve', this)">복사</button>
+              <pre id="cmd-serve">python3 serve.py</pre>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12.5px; color:var(--muted); margin-bottom:4px;">표준 파이썬 단독 (별도 스크립트 없이 정적 서빙)</div>
+            <div class="cmd-box" style="padding:12px 104px 12px 14px; margin:0;">
+              <button class="copy-btn" style="top:8px; right:8px; padding:6px 11px;" onclick="copyText('cmd-http-srv', this)">복사</button>
+              <pre id="cmd-http-srv">python3 -m http.server 8000</pre>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="filter-btn active" id="asset-tab-params" onclick="selectAssetTab('params')">📋 적용값 JSON</button>
+            <button type="button" class="filter-btn" id="asset-tab-creep" onclick="selectAssetTab('creep')">🐍 creep_fix.py (선택버전)</button>
+            <button type="button" class="filter-btn" id="asset-tab-install" onclick="selectAssetTab('install')">🛠️ install.py</button>
+            <button type="button" class="filter-btn" id="asset-tab-hook" onclick="selectAssetTab('hook')">🪝 3줄 훅 스니펫</button>
+          </div>
+          <button type="button" class="copy-btn" style="position:static;" id="btn-copy-asset" onclick="copyText('live-asset-preview', this)">현재 탭 내용 복사</button>
+        </div>
+        <div class="diff-box" style="max-height:320px; overflow:auto; margin-top:0;">
+          <pre id="live-asset-preview" style="margin:0; white-space:pre; font-size:12.5px; line-height:1.5; color:#e2e8f0;"></pre>
+        </div>
+      </section>
+
       <!-- STEP 1 -->
       <section class="step-card">
         <div class="step-header">
@@ -761,8 +801,8 @@
           <span class="diff-add">+       creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)</span>
           <span class="diff-ctx" style="margin-top:10px;"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = "v12a")</span>
           <span class="diff-add">+ ACTIVE_VERSION = "v12a"  # StandStill 12f(0.12s) + StopReq 후 28f(0.28s) 평탄 대기 + -0.0018/frame</span>
-          <span class="diff-add">+ - [재출발 가드] is_launching + accel_latch_count &gt;= 12 + pid 복귀 슬루(-0.025/frame)</span>
-          <span class="diff-add">+ - [동결·과보정] eff_ac(+0.03) + down_cond 정합화 + fade_by_target([-0.30, -0.05])</span>
+          <span class="diff-add">+ - [재출발/SR고착 수정] is_launching(aTarget&gt;0.02) + SR=1 해제 가드 + pid 복귀 슬루(-0.025/f)</span>
+          <span class="diff-add">+ - [pre-SR/동결·과보정] prev_accel 강제감압 제거 + esp_ss 시 a_boost 동결 + fade_by_target([-0.30,-0.05])</span>
           <span class="diff-add">+ - [전환 연속화] blend([1.05,1.50]) + creep_comp([-0.22,-0.20,-0.15,0.0]) + 연속 레이트 리미터</span>
           <span class="diff-add">+ - [7점 jerk] vEgo &lt; 1.15m/s jerk_u(0.7→1.6→0.8) + jerk_l(1.25) 보조 · cb_upper=cb_lower=0.0</span>
         </div>
@@ -836,7 +876,7 @@
           <pre id="cmd-rollback">if [ -f /data/op_can_creepfix/install.py ]; then python3 /data/op_can_creepfix/install.py --rollback; else cd /data/openpilot/opendbc_repo/opendbc/car/hyundai &amp;&amp; git checkout -- carcontroller.py &amp;&amp; rm -f creep_fix.py carcontroller.py.bak &amp;&amp; echo &quot;✅ 순정 상태로 원상복구 완료!&quot;; fi</pre>
         </div>
         <div class="warn">
-          ⚠️ <strong>주행 설정 권장사항:</strong> 가다서다 정체 구간의 부드러운 주행과 크립 방지를 위해 당근 설정의 <code class="inline">VEgoStopping</code> 값은 <strong>15 (또는 10~15)</strong>로 유지해 주세요.
+          ⚠️ <strong>주행 설정 고정:</strong> 정체 구간 승차감 유지를 위해 당근 설정의 <code class="inline">VEgoStopping</code> 값은 <strong>10 고정</strong>(<code class="inline">StoppingAccel = -50</code>) 기준으로 설계되었습니다.
         </div>
       </section>
     </div>
@@ -1682,8 +1722,8 @@
       <div class="ver-sec-title">🎯 무엇을 바꿨나? (<code class="inline">v11 → v12</code> · 원래 3대 목표 100% 보존)</div>
       <div class="one-liner-box">
         <strong>보존되는 3대 원래 목표:</strong> ① 전 속도 <code class="inline">cb_upper = cb_lower = 0.0</code>(감속 초반 밀림 제거), ② 저속 모터 크립 상쇄(<code class="inline">creep_comp</code>), ③ <code class="inline">v11</code>의 <code class="inline">0 km/h</code> 무충격 최종 정차(<code class="inline">StandStill</code> 12프레임 디바운스 + <code class="inline">-0.0025/frame</code> 소프트 홀드).<br><br>
-        1) <strong>재출발 <code class="inline">StopReq=1</code> 오점등(3건) 및 10ms 절벽 낙하(<code class="inline">-0.30~-0.35</code>) 차단:</strong> <code class="inline">is_launching</code> 가드(<code class="inline">aTarget &gt;= -0.02</code>, <code class="inline">TQI_SCC &gt;= 6.5</code>, <code class="inline">accel &gt;= -0.02</code>, <code class="inline">aEgo &gt; 0.20</code>)와 <code class="inline">accel_latch_count &gt;= 12</code> 디바운스, <code class="inline">pid</code> 복귀 슬루(<code class="inline">-0.025/frame</code>), <code class="inline">LongCtrlState.off</code> 초기화를 추가했습니다.<br>
-        2) <strong><code class="inline">stopping</code> 내 <code class="inline">a_boost</code> 동결(8/19건) 해제 &amp; <code class="inline">creep_comp</code> 과보정(18/19건) 완화:</strong> <code class="inline">eff_ac = min(lon_ac, aEgo + 0.03)</code>로 편향을 줄이고, <code class="inline">down_cond</code>를 <code class="inline">eff_ac &gt; min_decel + 0.02</code> 또는 <code class="inline">aEgo &gt; min_decel + 0.04</code>로 정합화했으며, <code class="inline">fade_by_target</code>을 <code class="inline">[-0.30, -0.05]</code>로 완화했습니다.<br>
+        1) <strong>재출발 <code class="inline">StopReq=1</code> 오점등 차단 &amp; <code class="inline">SR=0</code> 고착 방지 (12-21~26 실주행 수정 반영):</strong> <code class="inline">is_launching</code>(<code class="inline">aTarget &gt; 0.02</code>, <code class="inline">TQI_SCC &gt;= 6.5</code>, <code class="inline">aEgo &gt; 0.20</code>, <code class="inline">(not esp_ss) and accel &gt;= -0.02</code>) + <code class="inline">accel_latch_count &gt;= 12</code> + <code class="inline">SR=1</code> 해제 가드 + <code class="inline">pid</code> 복귀 슬루(<code class="inline">-0.025/f</code>) + <code class="inline">LongCtrlState.off</code> 초기화.<br>
+        2) <strong><code class="inline">a_boost</code> 동결 해제 · <code class="inline">pre-SR</code> 강제 감압 제거 · <code class="inline">creep_comp</code> 과보정 완화:</strong> <code class="inline">eff_ac = min(lon_ac, aEgo + 0.03)</code>, <code class="inline">down_cond</code>에서 <code class="inline">prev_accel &gt; stop_feather + 0.02</code> 제거(<code class="inline">VEgoStopping=10</code> 대응), <code class="inline">esp_ss</code> 시 <code class="inline">a_boost = 0.0</code> 동결, <code class="inline">fade_by_target([-0.30, -0.05])</code>.<br>
         3) <strong><code class="inline">3.3 → 2.2 km/h</code> 회생→유압 전환 연속화 &amp; 하드 래치 제거:</strong> PID 블렌드를 <code class="inline">1.50 → 1.05 m/s</code>로 앞당기고 <code class="inline">creep_comp</code>를 <code class="inline">[-0.22, -0.20, -0.15, 0.0]</code>로 조정했습니다. 하드 <code class="inline">max(accel, prev_accel)</code> 래치는 <code class="inline">w = interp(vEgo, [0.95, 1.15]) * interp(aTarget, [-1.05, -0.80])</code> 연속 양방향 레이트 리미터로 교체했고, <code class="inline">apply_jerk</code>는 <code class="inline">vEgo &lt; 1.15 m/s</code> 7점 연속 <code class="inline">jerk_u</code> + <code class="inline">jerk_l</code>(<code class="inline">1.25</code>) 보조를 적용합니다.<br>
         4) <strong>방어 코드 보강:</strong> <code class="inline">ESP12.LONG_ACCEL</code>, <code class="inline">TCS13.StandStill</code>, <code class="inline">TCS13.TQI_SCC</code> 키 존재 검사 적용 및 미사용 <code class="inline">DCEnable</code> 조회 제거.
       </div>
@@ -1695,9 +1735,10 @@
         <span class="diff-add">+      accel, stopping = creep_fix.apply_accel(self, CS, accel, stopping, actuators)</span>
         <span class="diff-add">+        creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)</span>
         <span class="diff-ctx" style="margin-top:8px;"># [파일 2] creep_fix.py — v11 보존 + 신규 v12 통합 모듈</span>
-        <span class="diff-add">+ is_launching = (actuators.aTarget &gt;= -0.02) or (tqi_scc &gt;= 6.5) or (accel &gt;= -0.02) or (CS.out.aEgo &gt; 0.20)</span>
+        <span class="diff-add">+ is_launching = (actuators.aTarget &gt; 0.02) or (tqi_scc &gt;= 6.5) or (CS.out.aEgo &gt; 0.20) or ((not esp_ss) and accel &gt;= -0.02)</span>
         <span class="diff-add">+ accel_cond = (not is_launching) and (0.06 &lt; CS.out.aEgo &lt;= 0.20 or (CS.out.vEgo &gt; 0.14 and 0.04 &lt; eff_ac &lt;= 0.20))</span>
-        <span class="diff-add">+ down_cond = (eff_ac &gt; min_decel + 0.02) or (CS.out.aEgo &gt; min_decel + 0.04) or (prev_accel &gt; stop_feather + 0.02)</span>
+        <span class="diff-add">+ a_boost = 0.0 if esp_ss else float(np.interp(eff_ac - min_decel, [0.0, 0.15], [0.0, -0.18]))</span>
+        <span class="diff-add">+ down_cond = (eff_ac &gt; min_decel + 0.02) or (CS.out.aEgo &gt; min_decel + 0.04)</span>
         <span class="diff-add">+ creep_comp = float(np.interp(CS.out.vEgo, [0.22, 0.45, 0.90, 1.45], [-0.22, -0.20, -0.15, 0.0]))</span>
         <span class="diff-add">+ ju = ([0.05, 0.08, 0.14, 0.38, 0.65, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.1, 0.8])</span>
         <span class="diff-add">+ jl = ([0.55, 0.72, 0.95, 1.15], [1.0, 1.25, 1.25, 1.0])</span>
@@ -1725,8 +1766,8 @@
         <div class="res-box bad">
           <h4>ℹ️ 참고 (기기 설정)</h4>
           <ul>
-            <li>실차 기기(<code class="inline">192.168.1.124</code>)에서 확인된 <code class="inline">VEgoStopping = 10</code> 환경에서도 위 버그가 완화되도록 설계했습니다.</li>
-            <li><code class="inline">v11/v12</code> 원래 권장 기준은 <code class="inline">VEgoStopping = 15</code>이므로, 실주행 비교 시 함께 확인해 주세요.</li>
+            <li><strong><code class="inline">VEgoStopping = 10</code> 고정</strong>(<code class="inline">StoppingAccel = -50</code>) 기준으로 <code class="inline">pre-SR</code> 강제 감압 제거 및 <code class="inline">esp_ss</code> <code class="inline">a_boost</code> 동결을 적용했습니다.</li>
+            <li><code class="inline">12-21 ~ 12-26</code> 실주행에서 발견된 <code class="inline">StopReq=0</code> 고착(<code class="inline">10/30</code>건) 및 오작동 <code class="inline">SR=1</code> 고착(<code class="inline">3</code>건)을 <code class="inline">is_launching</code> + 해제 가드로 수정했습니다.</li>
           </ul>
         </div>
       </div>
@@ -1768,7 +1809,161 @@
     const CMD_ALL_TPL = "if [ -d /data/op_can_creepfix/.git ]; then git -C /data/op_can_creepfix pull --ff-only; else git clone --depth 1 https://github.com/GRT47/op_can_creepfix.git /data/op_can_creepfix; fi && python3 /data/op_can_creepfix/install.py __VER__";
     const CMD_STEP2_TPL = "python3 /data/op_can_creepfix/install.py __VER__ --no-reset";
     const HOOK_DIFF_HTML = "          <span class=\"diff-ctx\"># [파일 1] /data/openpilot/opendbc_repo/opendbc/car/hyundai/carcontroller.py (불변 3줄 최소 훅)</span>\n          <span class=\"diff-ctx\">from opendbc.car.hyundai import hyundaicanfd, hyundaican</span>\n          <span class=\"diff-add\">+from opendbc.car.hyundai import creep_fix</span>\n          <span class=\"diff-ctx\" style=\"margin-top:8px;\">      casper_ev = self.CP.carFingerprint == CAR.HYUNDAI_CASPER_EV</span>\n          <span class=\"diff-add\">+      accel, stopping = creep_fix.apply_accel(self, CS, accel, stopping, actuators)  # 100Hz 루프 유지 필수</span>\n          <span class=\"diff-ctx\">      if self.frame % 2 == 0 and self.CP.openpilotLongitudinalControl and self.pedal_interceptor is None:</span>\n          <span class=\"diff-ctx\" style=\"margin-top:8px;\">      # HyundaiJerk.make_jerk() 구형 CAN else 분기 (50Hz)</span>\n          <span class=\"diff-ctx\">        self.jerk_u = min(max(self.jerk_u_min, self.jerk * 2.0), jerk_max_u)</span>\n          <span class=\"diff-ctx\">        self.jerk_l = min(max(1.0, -self.jerk * 4.0), jerk_max_l)</span>\n          <span class=\"diff-del\">-       self.cb_upper = np.clip(0.9 + accel * 0.2, 0, 1.2)</span>\n          <span class=\"diff-del\">-       self.cb_lower = np.clip(0.8 + accel * 0.2, 0, 1.2)</span>\n          <span class=\"diff-add\">+       creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)</span>";
-    const MODES = {"1": {"ver": "v12a", "label": "v12a 홀드 분리 (12f + 0.28s 평탄 + -0.0018/f)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12a\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12a\"  # StandStill 12f(0.12s) + StopReq 후 28f(0.28s) 평탄 대기 + -0.0018/frame</span>\n          <span class=\"diff-add\">+ - [재출발 가드] is_launching + accel_latch_count &gt;= 12 + pid 복귀 슬루(-0.025/frame)</span>\n          <span class=\"diff-add\">+ - [동결·과보정] eff_ac(+0.03) + down_cond 정합화 + fade_by_target([-0.30, -0.05])</span>\n          <span class=\"diff-add\">+ - [전환 연속화] blend([1.05,1.50]) + creep_comp([-0.22,-0.20,-0.15,0.0]) + 연속 레이트 리미터</span>\n          <span class=\"diff-add\">+ - [7점 jerk] vEgo &lt; 1.15m/s jerk_u(0.7→1.6→0.8) + jerk_l(1.25) 보조 · cb_upper=cb_lower=0.0</span>"}, "2": {"ver": "v12b", "label": "v12b 홀드 분리+늦은SR (16f + 0.28s 평탄 + -0.0018/f)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12b\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12b\"  # StandStill 16f(0.16s) + StopReq 후 28f(0.28s) 평탄 대기 + -0.0018/frame</span>\n          <span class=\"diff-add\">+ - [늦은 SR 옵션] ss_frames=16으로 aEgo@SR 잔여 감속 추가 감쇠 후 StopReq=1 진입 비교용</span>\n          <span class=\"diff-add\">+ - [공통 개선] 재출발 오점등 차단 + a_boost 동결 해제 + 3.3→2.2km/h 연속 전환 + cb_upper=cb_lower=0.0</span>"}, "3": {"ver": "v11", "label": "v11 정지충격 100% 소멸 (기존 보존)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v11\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v11\"  # 기존 정지충격 100% 소멸 기준선 보존 + 소프트 홀드(-0.0025/frame)</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 1.05 PID 블렌드(55%) + creep_comp([-0.26,-0.22,-0.08,0.0]) + 감속 래칫(max(accel,prev_accel))</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 0.65 5점 jerk_u 프로파일([0.05..0.65]→[0.7..1.8..0.8]) + cb_upper=cb_lower=0.0</span>"}};
+    const MODES = {"1": {"ver": "v12a", "label": "v12a 홀드 분리+정차안정 (12f + 0.28s 평탄 + -0.0018/f)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12a\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12a\"  # StandStill 12f(0.12s) + StopReq 후 28f(0.28s) 평탄 대기 + -0.0018/frame</span>\n          <span class=\"diff-add\">+ - [재출발/SR고착 수정] is_launching(aTarget&gt;0.02) + SR=1 해제 가드 + pid 복귀 슬루(-0.025/f)</span>\n          <span class=\"diff-add\">+ - [pre-SR/동결·과보정] prev_accel 강제감압 제거 + esp_ss 시 a_boost 동결 + fade_by_target([-0.30,-0.05])</span>\n          <span class=\"diff-add\">+ - [전환 연속화] blend([1.05,1.50]) + creep_comp([-0.22,-0.20,-0.15,0.0]) + 연속 레이트 리미터</span>\n          <span class=\"diff-add\">+ - [7점 jerk] vEgo &lt; 1.15m/s jerk_u(0.7→1.6→0.8) + jerk_l(1.25) 보조 · cb_upper=cb_lower=0.0</span>"}, "2": {"ver": "v12b", "label": "v12b 홀드 분리+늦은SR+정차안정 (16f + 0.28s 평탄 + -0.0018/f)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v12b\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v12b\"  # StandStill 16f(0.16s) + StopReq 후 28f(0.28s) 평탄 대기 + -0.0018/frame</span>\n          <span class=\"diff-add\">+ - [늦은 SR 옵션] ss_frames=16으로 aEgo@SR 잔여 감속 추가 감쇠 후 StopReq=1 진입 비교용</span>\n          <span class=\"diff-add\">+ - [공통 수정] is_launching/SR고착 해제 + pre-SR 강제감압 제거 + esp_ss a_boost 동결 + cb=0.0</span>"}, "3": {"ver": "v11", "label": "v11 정지충격 100% 소멸 (기존 보존)", "extraHtml": "          <span class=\"diff-ctx\" style=\"margin-top:10px;\"># [파일 2] /data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py (ACTIVE_VERSION = \"v11\")</span>\n          <span class=\"diff-add\">+ ACTIVE_VERSION = \"v11\"  # 기존 정지충격 100% 소멸 기준선 보존 + 소프트 홀드(-0.0025/frame)</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 1.05 PID 블렌드(55%) + creep_comp([-0.26,-0.22,-0.08,0.0]) + 감속 래칫(max(accel,prev_accel))</span>\n          <span class=\"diff-add\">+ - vEgo &lt; 0.65 5점 jerk_u 프로파일([0.05..0.65]→[0.7..1.8..0.8]) + cb_upper=cb_lower=0.0</span>"}};
+
+    const HOOK_SNIPPET = [
+      "# /data/openpilot/opendbc_repo/opendbc/car/hyundai/carcontroller.py (불변 3줄 최소 훅)",
+      "from opendbc.car.hyundai import creep_fix",
+      "      accel, stopping = creep_fix.apply_accel(self, CS, accel, stopping, actuators)",
+      "        creep_fix.apply_jerk(self, CP, CS, accel, actuators, jerk_max_l)",
+    ].join("\n");
+
+    const PARAMS_MAP = {
+      v12a: {
+        active_version: "v12a",
+        device_params: { VEgoStopping: 10, StoppingAccel: -50 },
+        comfort_band: { cb_upper: 0.0, cb_lower: 0.0 },
+        eff_off: 0.03,
+        ss_frames: 12,
+        hold_wait: 28,
+        hold_step: 0.0018,
+        sf: [[0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]],
+        md: [[0.06, 0.12, 0.25, 0.40], [-0.04, -0.09, -0.20, -0.30]],
+        ab: [[0.0, 0.15], [0.0, -0.18]],
+        us: [[-0.08, 0.02], [0.0032, 0.0]],
+        us_v: 0.12,
+        us_def: 0.003,
+        cr: [[0.22, 0.45, 0.90, 1.45], [-0.22, -0.20, -0.15, 0.0]],
+        ft: [[-0.30, -0.05], [1.0, 0.0]],
+        fa: [[-0.75, -0.28], [0.25, 1.0]],
+        jv: 1.15,
+        ju: [[0.05, 0.08, 0.14, 0.38, 0.65, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.1, 0.8]],
+        jl: [[0.55, 0.72, 0.95, 1.15], [1.0, 1.25, 1.25, 1.0]],
+        guards: {
+          is_launching: "(aTarget > 0.02) or (tqi_scc >= 6.5) or (aEgo > 0.20) or ((not esp_ss) and accel >= -0.02)",
+          unlatch_sr: "((not esp_ss) and vEgo > 0.10 and aEgo > 0.15) or (aEgo > 0.25) or (tqi_scc >= 7.0)",
+          down_cond: "(eff_ac > min_decel + 0.02) or (aEgo > min_decel + 0.04)",
+          a_boost_when_esp_ss: 0.0,
+        },
+      },
+      v12b: {
+        active_version: "v12b",
+        device_params: { VEgoStopping: 10, StoppingAccel: -50 },
+        comfort_band: { cb_upper: 0.0, cb_lower: 0.0 },
+        eff_off: 0.03,
+        ss_frames: 16,
+        hold_wait: 28,
+        hold_step: 0.0018,
+        sf: [[0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]],
+        md: [[0.06, 0.12, 0.25, 0.40], [-0.04, -0.09, -0.20, -0.30]],
+        ab: [[0.0, 0.15], [0.0, -0.18]],
+        us: [[-0.08, 0.02], [0.0032, 0.0]],
+        us_v: 0.12,
+        us_def: 0.003,
+        cr: [[0.22, 0.45, 0.90, 1.45], [-0.22, -0.20, -0.15, 0.0]],
+        ft: [[-0.30, -0.05], [1.0, 0.0]],
+        fa: [[-0.75, -0.28], [0.25, 1.0]],
+        jv: 1.15,
+        ju: [[0.05, 0.08, 0.14, 0.38, 0.65, 0.92, 1.15], [0.7, 0.9, 1.6, 1.6, 1.3, 1.1, 0.8]],
+        jl: [[0.55, 0.72, 0.95, 1.15], [1.0, 1.25, 1.25, 1.0]],
+        guards: {
+          is_launching: "(aTarget > 0.02) or (tqi_scc >= 6.5) or (aEgo > 0.20) or ((not esp_ss) and accel >= -0.02)",
+          unlatch_sr: "((not esp_ss) and vEgo > 0.10 and aEgo > 0.15) or (aEgo > 0.25) or (tqi_scc >= 7.0)",
+          down_cond: "(eff_ac > min_decel + 0.02) or (aEgo > min_decel + 0.04)",
+          a_boost_when_esp_ss: 0.0,
+        },
+      },
+      v11: {
+        active_version: "v11",
+        device_params: { VEgoStopping: 10, StoppingAccel: -50 },
+        comfort_band: { cb_upper: 0.0, cb_lower: 0.0 },
+        eff_off: 0.10,
+        ss_frames: 12,
+        hold_wait: 0,
+        hold_step: 0.0025,
+        sf: [[0.05, 0.11, 0.16, 0.25, 0.42], [-0.28, -0.29, -0.34, -0.42, -0.52]],
+        md: [[0.06, 0.12, 0.25, 0.40], [-0.04, -0.09, -0.20, -0.30]],
+        ab: [[0.0, 0.15], [0.0, -0.18]],
+        us: [[-0.08, 0.02], [0.0032, 0.0]],
+        us_v: 0.12,
+        us_def: 0.003,
+        cr: [[0.22, 0.45, 0.85, 1.45], [-0.26, -0.22, -0.08, 0.0]],
+        ft: [[-0.20, -0.05], [1.0, 0.0]],
+        fa: [[-0.75, -0.28], [0.20, 1.0]],
+        jv: 0.65,
+        ju: [[0.05, 0.08, 0.14, 0.45, 0.65], [0.7, 0.9, 1.8, 1.8, 0.8]],
+        jl: null,
+      },
+    };
+
+    let currentVer = "v12a";
+    let currentAssetTab = "params";
+    const repoCache = { creep: null, install: null };
+
+    function renderAssetPreview() {
+      const pre = document.getElementById('live-asset-preview');
+      const badge = document.getElementById('asset-ver-badge');
+      if (badge) badge.textContent = currentVer;
+      if (!pre) return;
+
+      if (currentAssetTab === 'params') {
+        pre.textContent = JSON.stringify(PARAMS_MAP[currentVer] || PARAMS_MAP.v12a, null, 2);
+      } else if (currentAssetTab === 'hook') {
+        pre.textContent = HOOK_SNIPPET;
+      } else if (currentAssetTab === 'creep') {
+        if (repoCache.creep !== null) {
+          pre.textContent = repoCache.creep.replace(/ACTIVE_VERSION = "[^"\n]+"/, `ACTIVE_VERSION = "${currentVer}"`);
+        } else {
+          pre.textContent = "# 웹서버(python3 serve.py 또는 python3 -m http.server 8000)로 접속하면 저장소의 creep_fix.py 원본을 자동 로드합니다.";
+        }
+      } else if (currentAssetTab === 'install') {
+        if (repoCache.install !== null) {
+          pre.textContent = repoCache.install;
+        } else {
+          pre.textContent = "# 웹서버(python3 serve.py 또는 python3 -m http.server 8000)로 접속하면 저장소의 install.py 원본을 자동 로드합니다.";
+        }
+      }
+    }
+
+    function selectAssetTab(tab) {
+      currentAssetTab = tab;
+      ['params', 'creep', 'install', 'hook'].forEach(t => {
+        const el = document.getElementById(`asset-tab-${t}`);
+        if (el) el.classList.toggle('active', t === tab);
+      });
+      renderAssetPreview();
+    }
+
+    async function loadRepoAssets() {
+      const statusEl = document.getElementById('repo-load-status');
+      if (window.location.protocol === 'file:') {
+        if (statusEl) {
+          statusEl.className = 'pill pill-warn';
+          statusEl.textContent = 'file:// 로컬 열기 · python3 serve.py 구동 시 원본 파일 로드';
+        }
+        renderAssetPreview();
+        return;
+      }
+      try {
+        const [rCreep, rInst] = await Promise.all([
+          fetch('./creep_fix.py', { cache: 'no-store' }),
+          fetch('./install.py', { cache: 'no-store' }),
+        ]);
+        if (!rCreep.ok || !rInst.ok) throw new Error('HTTP load failed');
+        repoCache.creep = (await rCreep.text()).replace(/\r\n/g, '\n');
+        repoCache.install = (await rInst.text()).replace(/\r\n/g, '\n');
+        if (statusEl) {
+          statusEl.className = 'pill pill-good';
+          statusEl.textContent = '✅ 웹서버 연결됨 · 저장소 원본 자동 로드';
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'pill pill-bad';
+          statusEl.textContent = '⚠️ 원본 파일 로드 실패 (serve.py 경로 확인)';
+        }
+      }
+      renderAssetPreview();
+    }
 
     function selectMode(modeIdx) {
       [1, 2, 3].forEach(i => {
@@ -1777,34 +1972,56 @@
       });
 
       const cfg = MODES[String(modeIdx)] || MODES["1"];
+      currentVer = cfg.ver;
 
       document.getElementById('oneclick-title').textContent = `한 번에 끝내기 (이전 패치 초기화 + 백업 + ${cfg.label} 방법 B 패치 + 문법검사)`;
       document.getElementById('step2-title').textContent = `[단계별 실행 시] 방법 B 통합 패치 (${cfg.label}) 적용`;
       document.getElementById('cmd-step2').textContent = CMD_STEP2_TPL.replace(/__VER__/g, () => cfg.ver);
       document.getElementById('cmd-all').textContent = CMD_ALL_TPL.replace(/__VER__/g, () => cfg.ver);
       document.getElementById('diff-preview-box').innerHTML = `${HOOK_DIFF_HTML}\n${cfg.extraHtml}`;
+      renderAssetPreview();
     }
 
     async function copyText(elementId, btn) {
       const text = document.getElementById(elementId).textContent;
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch (err) {
+      let ok = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        } catch (err) {
+          ok = false;
+        }
+      }
+      if (!ok) {
         const ta = document.createElement('textarea');
         ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand('copy');
+        ta.setSelectionRange(0, text.length);
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
         document.body.removeChild(ta);
       }
       const orig = btn.textContent;
-      btn.textContent = '✓ 복사 완료!';
-      btn.classList.add('copied');
+      btn.textContent = ok ? '✓ 복사 완료!' : '복사 실패';
+      if (ok) btn.classList.add('copied');
       setTimeout(() => {
         btn.textContent = orig;
         btn.classList.remove('copied');
       }, 1500);
     }
+
+    renderAssetPreview();
+    loadRepoAssets();
   </script>
 </body>
 </html>

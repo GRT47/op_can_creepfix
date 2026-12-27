@@ -2,7 +2,7 @@
 
 > **차량 및 설정**
 > - **차량**: 기아 니로 EV 2022 (구형 CAN, Camera SCC 배선 개조, openpilot 롱컨)
-> - **권장 설정**: `VEgoStopping = 15` (기존 기기 `10`에서도 `a_boost` 동결/과보정 완화 동작), `StoppingAccel = -50` (`-0.50 m/s²`)
+> - **고정 설정**: **`VEgoStopping = 10` 고정** (상향 시 정체 구간 승차감 저하), `StoppingAccel = -50` (`-0.50 m/s²`)
 > - **수정 파일 (방법 B)**: `/data/openpilot/opendbc_repo/opendbc/car/hyundai/creep_fix.py` (`v12a / v12b / v11` 통합 모듈) + `carcontroller.py` (불변 3줄 최소 훅)
 
 ---
@@ -644,10 +644,10 @@ self.cb_lower = 0.0
 ### 🎯 무엇을 바꿨나? (`v11 → v12` · 원래 3대 목표 100% 보존)
 - 기존 `v13 ~ v15`를 제거하고, `192.168.1.124` 실주행 로그(`000003ec ~ 000003f2`, 순수 자율 정차 **19건** + 재출발 오점등 **3건**) 분석 결과를 `v11` 기준선에 직접 반영해 새로 구성했습니다.
 - **보존**: ① 전 속도 `cb_upper = cb_lower = 0.0` (감속 초반 밀림 제거), ② 저속 `creep_comp` 크립 상쇄, ③ `v11` `0 km/h` 무충격 정차(`StandStill` `12프레임` 디바운스 + `stop_feather -0.28` + `-0.0025/frame` 소프트 홀드).
-1. **재출발 중 `StopReq=1` 오점등(`3ec--8/9/11`, 3건) 및 직후 10ms `-0.30 ~ -0.35` 절벽 낙하 차단**:
-   - `is_launching = (aTarget >= -0.02) or (tqi_scc >= 6.5) or (accel >= -0.02) or (aEgo > 0.20)` 가드 + `accel_latch_count >= 12` 디바운스 + `stopping`/`pid` 복귀 슬루(`-0.025/frame`) + `LongCtrlState.off` 초기화.
-2. **`stopping` 내 `a_boost` 동결(`8/19건`) 및 `creep_comp` 과보정(`18/19건`) 완화**:
-   - `eff_ac = min(lon_ac, CS.out.aEgo + 0.03)` + `down_cond = (eff_ac > min_decel + 0.02) or (CS.out.aEgo > min_decel + 0.04) or (prev_accel > stop_feather + 0.02)`.
+1. **재출발 중 `StopReq=1` 오점등 차단 & `SR=0` 고착 방지 (`12-21 ~ 12-26` 실주행 수정 반영)**:
+   - `is_launching = (aTarget > 0.02) or (tqi_scc >= 6.5) or (aEgo > 0.20) or ((not esp_ss) and accel >= -0.02)` + `accel_latch_count >= 12` 디바운스 + `SR=1` 해제 가드(`(not esp_ss and vEgo > 0.10 and aEgo > 0.15)` / `aEgo > 0.25` / `tqi_scc >= 7.0`) + `stopping`/`pid` 복귀 슬루(`-0.025/frame`) + `LongCtrlState.off` 초기화.
+2. **`stopping` 내 `a_boost` 동결(`8/19건`) · `pre-SR` 강제 감압 · `creep_comp` 과보정(`18/19건`) 완화 (`VEgoStopping = 10` 고정 대응)**:
+   - `eff_ac = min(lon_ac, CS.out.aEgo + 0.03)` + `down_cond = (eff_ac > min_decel + 0.02) or (CS.out.aEgo > min_decel + 0.04)` (`prev_accel > stop_feather + 0.02` 제거) + `esp_ss` 시 `a_boost = 0.0` 동결.
    - `fade_by_target`을 `[-0.30, -0.05]`로 완화해 약한 감속에서의 이중 감속 방지.
 3. **`3.3 → 2.2 km/h` 전환 연속화 및 하드 래치/계단 제거**:
    - PID 블렌드를 `1.50 → 1.05 m/s`(`0.0 → 0.35`, `0.50~1.05` 평탄)로 앞당기고 `t_fade = interp(aTarget, [-1.05, -0.80], [0.0, 1.0])` 적용.
